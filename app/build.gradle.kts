@@ -53,6 +53,13 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     // Material Icons Extended
     implementation(libs.androidx.compose.material.icons.extended)
+    // Networking (Retrofit + Gson + OkHttp Cache & Logging)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.logging.interceptor)
+    // Keamanan Sesi (EncryptedSharedPreferences)
+    implementation(libs.androidx.security.crypto)
 
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
