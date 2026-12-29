@@ -37,4 +37,21 @@
     <string name="profile_logout_dialog_title">Keluar dari RosokIn?</string>
     <string name="profile_logout_dialog_msg">Sesi akun Anda pada perangkat ini akan diakhiri dan Anda perlu login kembali.</string>
     <string name="profile_logout_confirm">Keluar</string>
+
+    <!-- Label Form Auth & Profil -->
+    <string name="label_full_name">Nama Lengkap</string>
+    <string name="hint_full_name">Contoh: Budi Santoso</string>
+    <string name="label_phone">Nomor HP</string>
+    <string name="hint_phone">08xxxxxxxxxx</string>
+    <string name="label_address">Alamat Lengkap</string>
+    <string name="hint_address">Contoh: Jl. Potorono No. 12, Banguntapan</string>
+    <string name="label_rt">Wilayah RT</string>
+    <string name="hint_rt">Contoh: RT 01</string>
+    <string name="label_password">Kata Sandi</string>
+    <string name="hint_password">Masukkan kata sandi</string>
+    <string name="hint_password_min">Minimal 6 karakter</string>
+    <string name="label_confirm_password">Konfirmasi Kata Sandi</string>
+    <string name="hint_confirm_password">Ulangi kata sandi</string>
+    <string name="cd_show_password">Tampilkan sandi</string>
+    <string name="cd_hide_password">Sembunyikan sandi</string>
 </resources>
