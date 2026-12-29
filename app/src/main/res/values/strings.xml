@@ -15,7 +15,7 @@
     <string name="action_search">Cari…</string>
     <string name="state_processing">Memproses…</string>
     <string name="state_loading">Memuat data…</string>
-    <string name="state_empty">Belum ada data tersedia.</string>
+    <string name="msg_state_empty">Belum ada data tersedia.</string>
 
     <!-- Fitur 1: Autentikasi & Profil -->
     <string name="auth_login_title">Masuk Akun</string>
