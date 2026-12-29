@@ -105,4 +105,13 @@
     <string name="pickup_cancel_title">Batalkan Laporan?</string>
     <string name="pickup_cancel_msg">Laporan yang sudah dibatalkan tidak akan masuk antrean penjemputan.</string>
 
+    <!-- Fitur 6: Pencatatan Timbangan, Tanda Terima & Rekap -->
+    <string name="collection_title">Catat Hasil Pengambilan</string>
+    <string name="label_weight_kg">Berat Total (kg)</string>
+    <string name="label_sack_count">Jumlah Karung</string>
+    <string name="label_collection_notes">Catatan Petugas (Opsional)</string>
+    <string name="action_save_collection">Simpan &amp; Selesaikan</string>
+    <string name="action_download_receipt">Simpan Bukti Tanda Terima</string>
+    <string name="recap_title">Rekap Hasil Pengambilan</string>
+    <string name="action_export_csv">Ekspor Rekap CSV</string>
 </resources>
