@@ -16,4 +16,16 @@
     <dimen name="radius_xl">24dp</dimen>
     <dimen name="radius_header_bottom">32dp</dimen>
 
+    <!-- Ukuran Komponen -->
+    <dimen name="button_height">52dp</dimen>
+    <dimen name="button_height_secondary">50dp</dimen>
+    <dimen name="icon_sm">18dp</dimen>
+    <dimen name="icon_md">24dp</dimen>
+    <dimen name="icon_lg">32dp</dimen>
+    <dimen name="logo_container_size">56dp</dimen>
+    <dimen name="avatar_size">80dp</dimen>
+    <dimen name="loading_indicator_sm">22dp</dimen>
+
+    <!-- Elevasi -->
+    <dimen name="elevation_card">2dp</dimen>
 </resources>
