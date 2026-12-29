@@ -1,4 +1,20 @@
 <resources>
     <string name="app_name">RosokIn</string>
     <string name="app_tagline">Pengumpulan Barang Bekas Sukarela • FKPP Segoro Potorono</string>
+
+    <string name="action_save">Simpan</string>
+    <string name="action_save_changes">Simpan Perubahan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_edit">Ubah</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_add">Tambah</string>
+    <string name="action_retry">Coba Lagi</string>
+    <string name="action_back">Kembali</string>
+    <string name="action_confirm">Ya, Lanjutkan</string>
+    <string name="action_search">Cari…</string>
+    <string name="state_processing">Memproses…</string>
+    <string name="state_loading">Memuat data…</string>
+    <string name="state_empty">Belum ada data tersedia.</string>
+
+
 </resources>
