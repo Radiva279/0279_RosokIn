@@ -2,6 +2,7 @@
     <string name="app_name">RosokIn</string>
     <string name="app_tagline">Pengumpulan Barang Bekas Sukarela • FKPP Segoro Potorono</string>
 
+    <!--action-->
     <string name="action_save">Simpan</string>
     <string name="action_save_changes">Simpan Perubahan</string>
     <string name="action_cancel">Batal</string>
@@ -15,6 +16,13 @@
     <string name="state_processing">Memproses…</string>
     <string name="state_loading">Memuat data…</string>
     <string name="state_empty">Belum ada data tersedia.</string>
+
+    <!-- Fitur 1: Autentikasi & Profil -->
+    <string name="auth_login_title">Masuk Akun</string>
+    <string name="auth_login_subtitle">Gunakan nomor HP terdaftar sebagai Warga atau Admin Pemuda</string>
+    <string name="auth_login_button">Masuk</string>
+    <string name="auth_no_account">Warga baru belum punya akun?</string>
+    <string name="auth_register_link">Daftar Warga</string>
 
 
 </resources>
