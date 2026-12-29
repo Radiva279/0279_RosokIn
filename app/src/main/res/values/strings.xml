@@ -64,4 +64,15 @@
     <string name="nav_category">Kategori</string>
     <string name="nav_recap">Rekap</string>
     <string name="nav_profile">Profil</string>
+
+    <!-- Fitur 2: Kategori Barang Rosok -->
+    <string name="category_title">Kategori Barang Rosok</string>
+    <string name="category_add_title">Tambah Kategori</string>
+    <string name="category_edit_title">Ubah Kategori</string>
+    <string name="category_search_hint">Cari nama kategori…</string>
+    <string name="label_category_name">Nama Kategori</string>
+    <string name="label_category_desc">Deskripsi (Opsional)</string>
+    <string name="label_category_unit">Satuan (contoh: kg)</string>
+    <string name="category_delete_title">Hapus Kategori?</string>
+    <string name="category_delete_msg">Kategori yang masih dipakai pada laporan atau riwayat tidak dapat dihapus.</string>
 </resources>
