@@ -75,4 +75,17 @@
     <string name="label_category_unit">Satuan (contoh: kg)</string>
     <string name="category_delete_title">Hapus Kategori?</string>
     <string name="category_delete_msg">Kategori yang masih dipakai pada laporan atau riwayat tidak dapat dihapus.</string>
+
+    <!-- Fitur 4: Jadwal Keliling Rutin -->
+    <string name="schedule_title">Jadwal Keliling RT</string>
+    <string name="schedule_add_title">Buat Jadwal Keliling</string>
+    <string name="schedule_edit_title">Ubah Jadwal Keliling</string>
+    <string name="schedule_search_hint">Filter berdasarkan RT…</string>
+    <string name="label_schedule_date">Tanggal Pelaksanaan (YYYY-MM-DD)</string>
+    <string name="label_start_time">Jam Mulai (HH:MM)</string>
+    <string name="label_end_time">Jam Selesai (HH:MM)</string>
+    <string name="label_notes">Catatan</string>
+    <string name="schedule_delete_title">Hapus Jadwal?</string>
+    <string name="schedule_delete_msg">Jadwal keliling yang dihapus tidak dapat dikembalikan.</string>
+
 </resources>
