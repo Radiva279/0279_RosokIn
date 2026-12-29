@@ -28,4 +28,13 @@
     <string name="auth_register_header">Lengkapi Data Warga</string>
     <string name="auth_register_subtitle">Alamat dan wilayah RT digunakan otomatis untuk mempermudah penjemputan rosok.</string>
     <string name="auth_register_button">Daftar Sekarang</string>
+
+    <string name="profile_title">Profil Saya</string>
+    <string name="profile_edit_section">Ubah Informasi Profil</string>
+    <string name="profile_role_admin">Admin Pemuda</string>
+    <string name="profile_role_warga">Warga Potorono</string>
+    <string name="profile_logout_button">Keluar dari Akun</string>
+    <string name="profile_logout_dialog_title">Keluar dari RosokIn?</string>
+    <string name="profile_logout_dialog_msg">Sesi akun Anda pada perangkat ini akan diakhiri dan Anda perlu login kembali.</string>
+    <string name="profile_logout_confirm">Keluar</string>
 </resources>
