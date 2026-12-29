@@ -15,7 +15,11 @@ class AppContainer(application: Application) {
     val tokenManager: TokenManager = TokenManager(application)
     val apiService: ApiService = RetrofitClient.create(application, tokenManager)
     val authRepository: AuthRepository = AuthRepository(apiService, tokenManager)
+    val categoryRepository: CategoryRepository = CategoryRepository(apiService)
+    val scheduleRepository: ScheduleRepository = ScheduleRepository(apiService)
+    val pickupRepository: PickupRepository = PickupRepository(apiService)
 
+    val collectionRepository: CollectionRepository = CollectionRepository(apiService)
 }
 
 class RosokInApp : Application() {
