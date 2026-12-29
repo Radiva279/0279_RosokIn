@@ -54,4 +54,14 @@
     <string name="hint_confirm_password">Ulangi kata sandi</string>
     <string name="cd_show_password">Tampilkan sandi</string>
     <string name="cd_hide_password">Sembunyikan sandi</string>
+
+    <!-- Navigasi Bottom Bar -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_schedule">Jadwal</string>
+    <string name="nav_pickup">Lapor</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_queue">Antrean</string>
+    <string name="nav_category">Kategori</string>
+    <string name="nav_recap">Rekap</string>
+    <string name="nav_profile">Profil</string>
 </resources>
