@@ -51,6 +51,7 @@ class TokenManager(context: Context) {
 
     fun getAccessToken(): String? = prefs.getString(KEY_ACCESS_TOKEN, null)
     fun getRefreshToken(): String? = prefs.getString(KEY_REFRESH_TOKEN, null)
+    fun getUserRole(): String? = prefs.getString(KEY_ROLE, null)
 
     fun getCachedUser(): UserDto? {
         val id = prefs.getString(KEY_USER_ID, null) ?: return null
@@ -66,6 +67,11 @@ class TokenManager(context: Context) {
 
     fun clearSession() {
         prefs.edit().clear().apply()
+    }
+
+    fun notifySessionExpired() {
+        clearSession()
+        _sessionExpired.tryEmit(Unit)
     }
 
     companion object {
