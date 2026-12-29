@@ -24,5 +24,8 @@
     <string name="auth_no_account">Warga baru belum punya akun?</string>
     <string name="auth_register_link">Daftar Warga</string>
 
-
+    <string name="auth_register_title">Daftar Akun Warga</string>
+    <string name="auth_register_header">Lengkapi Data Warga</string>
+    <string name="auth_register_subtitle">Alamat dan wilayah RT digunakan otomatis untuk mempermudah penjemputan rosok.</string>
+    <string name="auth_register_button">Daftar Sekarang</string>
 </resources>
