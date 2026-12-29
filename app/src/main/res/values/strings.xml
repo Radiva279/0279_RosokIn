@@ -88,4 +88,21 @@
     <string name="schedule_delete_title">Hapus Jadwal?</string>
     <string name="schedule_delete_msg">Jadwal keliling yang dihapus tidak dapat dikembalikan.</string>
 
+    <!-- Fitur 3 & 5: Pelaporan & Antrean Penjemputan -->
+    <string name="pickup_create_title">Lapor Penjemputan Rosok</string>
+    <string name="pickup_edit_title">Ubah Laporan Penjemputan</string>
+    <string name="pickup_detail_title">Detail Laporan</string>
+    <string name="pickup_history_title">Riwayat Laporan Saya</string>
+    <string name="pickup_queue_title">Antrean Penjemputan</string>
+    <string name="label_location_type">Jenis Lokasi</string>
+    <string name="label_pickup_option">Opsi Penjemputan</string>
+    <string name="label_pickup_notes">Catatan / Patokan Alamat</string>
+    <string name="hint_pickup_notes">Contoh: Depan pagar hijau, tumpukan kardus di teras</string>
+    <string name="action_lock_gps">Kunci Koordinat GPS</string>
+    <string name="action_open_maps">Buka Peta (Google Maps)</string>
+    <string name="action_process_pickup">Proses Penjemputan</string>
+    <string name="action_cancel_pickup">Batalkan Laporan</string>
+    <string name="pickup_cancel_title">Batalkan Laporan?</string>
+    <string name="pickup_cancel_msg">Laporan yang sudah dibatalkan tidak akan masuk antrean penjemputan.</string>
+
 </resources>
