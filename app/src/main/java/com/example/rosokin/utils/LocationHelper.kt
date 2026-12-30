@@ -108,4 +108,24 @@ object LocationHelper {
         }
     }
 
+    /** Membuka koordinat penjemputan via Android Geo Intent (Google Maps) */
+    fun openInMaps(
+        context: Context,
+        latitude: Double,
+        longitude: Double,
+        label: String
+    ): Boolean {
+        val encodedLabel = Uri.encode(label.ifBlank { "Lokasi Penjemputan RosokIn" })
+        val geoUri = Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude($encodedLabel)")
+        val intent = Intent(Intent.ACTION_VIEW, geoUri).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        return if (intent.resolveActivity(context.packageManager) != null) {
+            context.startActivity(intent)
+            true
+        } else {
+            false
+        }
+    }
 }
