@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -18,9 +19,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EventNote
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -37,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +52,8 @@ import com.example.rosokin.ui.components.EmptyStateView
 import com.example.rosokin.ui.components.FeedbackBanner
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
+import com.example.rosokin.ui.theme.MintBentoCard
+import com.example.rosokin.ui.theme.MintBentoSoft
 import com.example.rosokin.ui.theme.MintCanvasBg
 import com.example.rosokin.ui.theme.Slate600
 import com.example.rosokin.ui.theme.Slate900
@@ -261,6 +269,138 @@ fun ScheduleScreen(
                                 "Jadwal penjemputan rutin dari pengurus akan ditampilkan di sini."
                             },
                             icon = Icons.Rounded.EventNote
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScheduleBentoCard(
+    schedule: ScheduleDto,
+    status: ScheduleStatus,
+    isAdmin: Boolean,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    val formattedDate = formatScheduleDate(schedule.collectionDate)
+    val timeRange = "${formatScheduleTime(schedule.startTime)} – ${formatScheduleTime(schedule.endTime)} WIB"
+    val isFinished = status == ScheduleStatus.FINISHED
+
+    val iconBg = if (isFinished) Color(0xFFF1F5F9) else MintBentoSoft
+    val iconTint = if (isFinished) Slate600 else EmeraldPrimary
+
+    val statusBg = when (status) {
+        ScheduleStatus.UPCOMING -> MintBentoSoft
+        ScheduleStatus.ONGOING -> EmeraldPrimary
+        ScheduleStatus.FINISHED -> Color(0xFFF1F5F9)
+    }
+    val statusTextColor = when (status) {
+        ScheduleStatus.UPCOMING -> EmeraldDeep
+        ScheduleStatus.ONGOING -> Color.White
+        ScheduleStatus.FINISHED -> Slate600
+    }
+
+    Surface(
+        color = Color.White,
+        shape = RoundedCornerShape(22.dp),
+        shadowElevation = if (isFinished) 1.dp else 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(iconBg),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isFinished) Icons.Rounded.CheckCircle else Icons.Rounded.CalendarMonth,
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = formattedDate,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isFinished) Slate600 else Slate900
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Schedule,
+                                contentDescription = null,
+                                tint = Slate600,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = timeRange,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Slate600
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Surface(
+                        color = MintBentoCard,
+                        shape = CircleShape
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocationOn,
+                                contentDescription = null,
+                                tint = EmeraldDeep,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = schedule.rt.ifBlank { "Semua RT" },
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = EmeraldDeep
+                            )
+                        }
+                    }
+
+                    Surface(
+                        color = statusBg,
+                        shape = CircleShape
+                    ) {
+                        Text(
+                            text = status.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = statusTextColor,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                         )
                     }
                 }
