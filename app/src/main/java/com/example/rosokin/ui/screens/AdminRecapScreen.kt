@@ -1,5 +1,6 @@
 package com.example.rosokin.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,10 +14,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Analytics
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Scale
@@ -37,11 +41,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.rosokin.data.model.RecapItemDto
+import com.example.rosokin.ui.components.EmptyStateView
 import com.example.rosokin.ui.components.FeedbackBanner
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
 import com.example.rosokin.ui.theme.MintBentoCard
 import com.example.rosokin.ui.theme.MintBentoSoft
+import com.example.rosokin.ui.theme.MintBorder
 import com.example.rosokin.ui.theme.MintCanvasBg
 import com.example.rosokin.ui.theme.Slate600
 import com.example.rosokin.ui.theme.Slate900
@@ -181,6 +188,30 @@ fun AdminRecapScreen(viewModel: CollectionViewModel) {
                         }
                     }
                 }
+
+                if (itemsList.isEmpty()) {
+                    item {
+                        EmptyStateView(
+                            title = "Rincian rekap masih kosong",
+                            subtitle = "Data rekap akan muncul setelah ada penjemputan yang dicatat.",
+                            icon = Icons.Rounded.Analytics
+                        )
+                    }
+                } else {
+                    item {
+                        Text(
+                            text = "Rincian Penjemputan",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Slate900,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+
+                    items(itemsList) { item ->
+                        RecapItemBentoCard(item = item)
+                    }
+                }
             }
         }
     }
@@ -227,6 +258,76 @@ private fun RecapSummaryBox(
                 style = MaterialTheme.typography.labelSmall,
                 color = Slate600
             )
+        }
+    }
+}
+
+@Composable
+private fun RecapItemBentoCard(item: RecapItemDto) {
+    Surface(
+        color = Color.White,
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, MintBorder.copy(alpha = 0.6f)),
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MintBentoSoft),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Inventory2,
+                        contentDescription = null,
+                        tint = EmeraldPrimary,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                Column {
+                    Text(
+                        text = item.categoryName.ifBlank { "Kategori Rosok" },
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Slate900,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "${item.sackCount} karung",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate600
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Surface(
+                color = MintBentoSoft,
+                shape = CircleShape
+            ) {
+                Text(
+                    text = String.format(Locale.US, "%.1f kg", item.weightKg),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = EmeraldDeep,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
         }
     }
 }
