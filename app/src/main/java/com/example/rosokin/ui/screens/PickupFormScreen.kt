@@ -6,10 +6,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -18,10 +21,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,6 +36,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.rosokin.data.model.PickupDto
 import com.example.rosokin.ui.components.FeedbackBanner
+import com.example.rosokin.ui.theme.DangerRed
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
 import com.example.rosokin.ui.theme.MintBorder
@@ -52,6 +61,7 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val OPTION_OTHER_DAY = "Pengajuan Hari Lain"
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PickupFormScreen(
     viewModel: PickupViewModel,
@@ -61,6 +71,13 @@ fun PickupFormScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val isEditMode = initialPickup != null
+
+    var selectedCategoryIds by remember(initialPickup?.id) {
+        mutableStateOf(
+            if (initialPickup != null) setOf(initialPickup.categoryId) else emptySet()
+        )
+    }
+    var categoryError by remember { mutableStateOf<String?>(null) }
 
     val handleBack = {
         viewModel.clearFeedback()
@@ -159,6 +176,94 @@ fun PickupFormScreen(
                     isError = uiState.isFeedbackError,
                     onDismiss = { viewModel.clearFeedback() }
                 )
+            }
+
+            // KARTU 1: Kategori Barang Rosok
+            Surface(
+                color = Color.White,
+                shape = RoundedCornerShape(22.dp),
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(
+                        text = "Kategori Barang Rosok",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Slate900
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = if (isEditMode) {
+                            "Pilih satu kategori barang untuk laporan ini."
+                        } else {
+                            "Bisa pilih lebih dari 1 kategori (otomatis dibuat terpisah per kategori)."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate600
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    if (uiState.categories.isEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = EmeraldPrimary
+                            )
+                            Text(
+                                text = "Memuat kategori barang...",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Slate600
+                            )
+                        }
+                    } else {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            uiState.categories.forEach { category ->
+                                val isSelected = category.id in selectedCategoryIds
+                                val label = if (category.unit.isNotBlank()) {
+                                    "${category.name} (${category.unit})"
+                                } else {
+                                    category.name
+                                }
+                                BentoSelectableChip(
+                                    label = label,
+                                    selected = isSelected,
+                                    onClick = {
+                                        selectedCategoryIds = if (isEditMode) {
+                                            setOf(category.id)
+                                        } else {
+                                            if (isSelected) {
+                                                selectedCategoryIds - category.id
+                                            } else {
+                                                selectedCategoryIds + category.id
+                                            }
+                                        }
+                                        categoryError = null
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    categoryError?.let { err ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DangerRed
+                        )
+                    }
+                }
             }
         }
     }
