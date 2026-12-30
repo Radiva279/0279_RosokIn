@@ -56,6 +56,13 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+private data class WeekDayItem(
+    val dayShort: String,
+    val dayNumber: String,
+    val isoDate: String,
+    val isToday: Boolean
+)
+
 @Composable
 fun WargaHomeScreen(
     user: UserDto?,
@@ -79,8 +86,13 @@ fun WargaHomeScreen(
     val fullName = user?.fullName.orFallback("Warga")
     val avatarInitial = fullName.firstOrNull()?.uppercaseChar()?.toString() ?: "W"
 
+    val weekDays = remember { buildCurrentWeekDays() }
     val todayDisplay = remember { formatTodayHeader() }
     val greetingText = remember { getTimeGreeting() }
+
+    val scheduledDates = remember(scheduleState.schedules) {
+        scheduleState.schedules.mapNotNull { it.collectionDate?.trim()?.take(10) }.toSet()
+    }
 
     Column(
         modifier = Modifier
@@ -245,6 +257,29 @@ fun WargaHomeScreen(
                 }
             }
         }
+    }
+}
+
+private fun buildCurrentWeekDays(): List<WeekDayItem> {
+    val isoFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    val dayShortLabels = listOf("Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab")
+
+    val todayCal = Calendar.getInstance()
+    val todayIso = isoFormat.format(todayCal.time)
+
+    val startCal = Calendar.getInstance().apply {
+        set(Calendar.DAY_OF_WEEK, Calendar.SUNDAY)
+    }
+
+    return List(7) { index ->
+        val c = (startCal.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, index) }
+        val iso = isoFormat.format(c.time)
+        WeekDayItem(
+            dayShort = dayShortLabels[c.get(Calendar.DAY_OF_WEEK) - 1],
+            dayNumber = c.get(Calendar.DAY_OF_MONTH).toString(),
+            isoDate = iso,
+            isToday = iso == todayIso
+        )
     }
 }
 
