@@ -58,4 +58,51 @@ class AuthRepository(
         }
     }
 
+    suspend fun fetchProfile(): ApiResult<UserDto> {
+        return try {
+            val response = apiService.getProfile()
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true && body.data != null) {
+                tokenManager.saveUser(body.data)
+                ApiResult.Success(body.data)
+            } else {
+                ApiResult.Error(response.extractErrorMessage("Gagal memuat profil."), response.code())
+            }
+        } catch (e: IOException) {
+            val cached = tokenManager.getCachedUser()
+            if (cached != null) {
+                ApiResult.Success(cached, "Menampilkan profil tersimpan (mode luring).")
+            } else {
+                ApiResult.Error("Koneksi terputus. Gagal memuat profil.")
+            }
+        } catch (e: Exception) {
+            ApiResult.Error(e.localizedMessage ?: "Gagal memuat profil.")
+        }
+    }
+
+    suspend fun updateProfile(request: UpdateProfileRequest): ApiResult<UserDto> {
+        return try {
+            val response = apiService.updateProfile(request)
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true && body.data != null) {
+                tokenManager.saveUser(body.data)
+                ApiResult.Success(body.data, body.message ?: "Profil berhasil diperbarui.")
+            } else {
+                ApiResult.Error(response.extractErrorMessage("Gagal memperbarui profil."), response.code())
+            }
+        } catch (e: IOException) {
+            ApiResult.Error("Tidak dapat terhubung ke server. Perubahan belum tersimpan.")
+        } catch (e: Exception) {
+            ApiResult.Error(e.localizedMessage ?: "Gagal memperbarui profil.")
+        }
+    }
+
+    suspend fun logout() {
+        try {
+            apiService.logout()
+        } catch (_: Exception) {
+        } finally {
+            tokenManager.clearSession()
+        }
+    }
 }
