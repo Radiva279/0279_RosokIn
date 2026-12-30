@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AssignmentTurnedIn
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
@@ -40,15 +41,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.rosokin.data.model.PickupDto
 import com.example.rosokin.ui.components.EmptyStateView
 import com.example.rosokin.ui.components.FeedbackBanner
+import com.example.rosokin.ui.components.StatusBadge
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
+import com.example.rosokin.ui.theme.MintBentoSoft
 import com.example.rosokin.ui.theme.MintCanvasBg
 import com.example.rosokin.ui.theme.Slate600
 import com.example.rosokin.ui.theme.Slate900
@@ -347,6 +352,76 @@ fun AdminQueueScreen(
                         icon = Icons.Rounded.AssignmentTurnedIn
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdminQueueBentoCard(
+    pickup: PickupDto,
+    isSubmitting: Boolean,
+    onStartProcessClick: () -> Unit,
+    onRecordClick: () -> Unit,
+    onOpenMapsClick: () -> Unit,
+    onViewReceipt: () -> Unit
+) {
+    val reportCode = remember(pickup.id) { formatAdminShortId(pickup.id) }
+
+    Surface(
+        color = Color.White,
+        shape = RoundedCornerShape(22.dp),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(MintBentoSoft),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Inventory2,
+                            contentDescription = null,
+                            tint = EmeraldPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = pickup.categoryName ?: "Barang Rosok",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Slate900,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${pickup.wargaName ?: "Warga"} • ${pickup.rt ?: "RT -"} $reportCode",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                            color = EmeraldDeep,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                StatusBadge(status = pickup.status)
             }
         }
     }
