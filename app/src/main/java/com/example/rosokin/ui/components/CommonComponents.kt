@@ -1,5 +1,7 @@
 package com.example.rosokin.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.dimensionResource
@@ -37,6 +40,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.rosokin.R
+import com.example.rosokin.ui.theme.StatusDibatalkanBg
+import com.example.rosokin.ui.theme.StatusDibatalkanText
+import com.example.rosokin.ui.theme.StatusDiprosesBg
+import com.example.rosokin.ui.theme.StatusDiprosesText
+import com.example.rosokin.ui.theme.StatusMenungguBg
+import com.example.rosokin.ui.theme.StatusMenungguText
+import com.example.rosokin.ui.theme.StatusSelesaiBg
+import com.example.rosokin.ui.theme.StatusSelesaiText
 
 @Composable
 fun RosokTextField(
@@ -147,5 +158,30 @@ fun RosokPrimaryButton(
                 fontWeight = FontWeight.SemiBold
             )
         }
+    }
+}
+
+@Composable
+fun StatusBadge(status: String, modifier: Modifier = Modifier) {
+    val (bg, fg) = when (status) {
+        "Menunggu" -> StatusMenungguBg to StatusMenungguText
+        "Diproses" -> StatusDiprosesBg to StatusDiprosesText
+        "Selesai" -> StatusSelesaiBg to StatusSelesaiText
+        "Dibatalkan" -> StatusDibatalkanBg to StatusDibatalkanText
+        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(bg)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = status,
+            color = fg,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
