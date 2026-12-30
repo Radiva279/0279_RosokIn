@@ -21,6 +21,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.HourglassTop
+import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Recycling
 import androidx.compose.material.icons.rounded.Refresh
@@ -48,6 +51,7 @@ import com.example.rosokin.data.model.UserDto
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
 import com.example.rosokin.ui.theme.MintBentoCard
+import com.example.rosokin.ui.theme.MintBentoSoft
 import com.example.rosokin.ui.theme.MintCanvasBg
 import com.example.rosokin.ui.theme.Slate600
 import com.example.rosokin.ui.theme.Slate900
@@ -83,6 +87,10 @@ fun WargaHomeScreen(
         pickupViewModel.loadPickups(status = "Semua", rt = "")
         scheduleViewModel.loadSchedules()
     }
+
+    val menungguCount = pickupState.pickups.count { it.status.equals("Menunggu", ignoreCase = true) }
+    val diprosesCount = pickupState.pickups.count { it.status.equals("Diproses", ignoreCase = true) }
+    val selesaiCount = pickupState.pickups.count { it.status.equals("Selesai", ignoreCase = true) }
 
     val userRt = user?.rt.orFallback("")
     val fullName = user?.fullName.orFallback("Warga")
@@ -308,6 +316,42 @@ fun WargaHomeScreen(
                             hasSchedule = hasSchedule
                         )
                     }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // 3 Mini Kartu Status di dalam Bento
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    BentoStatMiniCard(
+                        title = "Menunggu",
+                        count = menungguCount,
+                        icon = Icons.Rounded.HourglassTop,
+                        iconTint = Color(0xFFD97706),
+                        iconBg = Color(0xFFFEF3C7),
+                        onClick = onOpenHistoryClick,
+                        modifier = Modifier.weight(1f)
+                    )
+                    BentoStatMiniCard(
+                        title = "Diproses",
+                        count = diprosesCount,
+                        icon = Icons.Rounded.LocalShipping,
+                        iconTint = Color(0xFF2563EB),
+                        iconBg = Color(0xFFDBEAFE),
+                        onClick = onOpenHistoryClick,
+                        modifier = Modifier.weight(1f)
+                    )
+                    BentoStatMiniCard(
+                        title = "Selesai",
+                        count = selesaiCount,
+                        icon = Icons.Rounded.CheckCircle,
+                        iconTint = EmeraldPrimary,
+                        iconBg = MintBentoSoft,
+                        onClick = onOpenHistoryClick,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
