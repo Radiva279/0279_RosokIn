@@ -1,9 +1,28 @@
 package com.example.rosokin.ui.navigation
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -13,11 +32,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.rosokin.AppContainer
+import com.example.rosokin.R
 import com.example.rosokin.data.model.PickupDto
 import com.example.rosokin.ui.screens.LoginScreen
 import com.example.rosokin.ui.screens.PickupFormScreen
@@ -153,7 +181,17 @@ private fun WargaMainShell(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            WargaBentoBottomBar(
+                selectedTab = selectedTab,
+                onTabSelected = { selectedTab = it },
+                onAddClick = {
+                    editingPickup = null
+                    isFormOpen = true
+                }
+            )
+        }
     ) { innerPadding ->
         Box(modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding())) {
             when (selectedTab) {
@@ -191,5 +229,124 @@ private fun WargaMainShell(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun WargaBentoBottomBar(
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit,
+    onAddClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Surface(
+            color = Color.White,
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+            shadowElevation = 12.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 20.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BentoNavItem(
+                    label = stringResource(R.string.nav_home),
+                    icon = Icons.Rounded.Home,
+                    selected = selectedTab == 0,
+                    onClick = { onTabSelected(0) },
+                    modifier = Modifier.weight(1f)
+                )
+                BentoNavItem(
+                    label = stringResource(R.string.nav_schedule),
+                    icon = Icons.Rounded.CalendarMonth,
+                    selected = selectedTab == 1,
+                    onClick = { onTabSelected(1) },
+                    modifier = Modifier.weight(1f)
+                )
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                BentoNavItem(
+                    label = stringResource(R.string.nav_history),
+                    icon = Icons.Rounded.History,
+                    selected = selectedTab == 2,
+                    onClick = { onTabSelected(2) },
+                    modifier = Modifier.weight(1f)
+                )
+                BentoNavItem(
+                    label = stringResource(R.string.nav_profile),
+                    icon = Icons.Rounded.Person,
+                    selected = selectedTab == 3,
+                    onClick = { onTabSelected(3) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        Surface(
+            onClick = onAddClick,
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.primary,
+            border = BorderStroke(3.dp, Color.White),
+            shadowElevation = 8.dp,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .size(54.dp)
+                .graphicsLayer { rotationZ = 45f }
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = "Lapor Rosok",
+                    tint = Color.White,
+                    modifier = Modifier
+                        .size(26.dp)
+                        .graphicsLayer { rotationZ = -45f }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BentoNavItem(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val activeColor = MaterialTheme.colorScheme.primary
+    val inactiveColor = Color(0xFF94A3B8)
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (selected) activeColor else inactiveColor,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) activeColor else inactiveColor,
+            maxLines = 1
+        )
     }
 }
