@@ -18,6 +18,11 @@ class TokenAuthenticator(
             return null
         }
 
+        if (responseCount(response) >= 2) {
+            tokenManager.notifySessionExpired()
+            return null
+        }
+
         synchronized(this) {
             val failedToken = response.request.header("Authorization")?.removePrefix("Bearer ")
             val latestToken = tokenManager.getAccessToken()
@@ -51,5 +56,15 @@ class TokenAuthenticator(
                 null
             }
         }
+    }
+
+    private fun responseCount(response: Response): Int {
+        var count = 1
+        var prior = response.priorResponse
+        while (prior != null) {
+            count++
+            prior = prior.priorResponse
+        }
+        return count
     }
 }
