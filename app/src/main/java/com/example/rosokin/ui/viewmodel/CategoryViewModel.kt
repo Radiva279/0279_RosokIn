@@ -107,6 +107,33 @@ class CategoryViewModel(private val repository: CategoryRepository) : ViewModel(
             }
         }
     }
+
+    fun deleteCategory(id: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, feedbackMessage = null) }
+            when (val result = repository.deleteCategory(id)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            feedbackMessage = result.message,
+                            isFeedbackError = false
+                        )
+                    }
+                    loadCategories()
+                }
+                is ApiResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            feedbackMessage = result.message,
+                            isFeedbackError = true
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 class CategoryViewModelFactory(
