@@ -176,4 +176,47 @@ object Validators {
             else -> null
         }
     }
+
+    fun validateCategorySelection(categoryId: String): String? {
+        return if (categoryId.isBlank()) "Pilih kategori barang rosok terlebih dahulu" else null
+    }
+
+    fun validateCoordinates(latitude: Double?, longitude: Double?): String? {
+        return when {
+            latitude == null || longitude == null -> "Koordinat GPS wajib dikunci sebelum mengirim laporan"
+            latitude !in -90.0..90.0 || longitude !in -180.0..180.0 -> "Koordinat GPS tidak valid"
+            latitude == 0.0 && longitude == 0.0 -> "Koordinat GPS belum valid, silakan kunci ulang lokasi"
+            else -> null
+        }
+    }
+
+    fun validatePickupNotes(notes: String): String? {
+        val trimmed = notes.trim()
+        return when {
+            trimmed.length > 300 -> "Catatan maksimal 300 karakter"
+            else -> null
+        }
+    }
+
+    fun validateWeightKg(weightText: String): String? {
+        val value = weightText.trim().replace(",", ".").toDoubleOrNull()
+        return when {
+            weightText.isBlank() -> "Berat barang wajib diisi"
+            value == null -> "Masukkan angka berat yang valid (contoh: 4.5)"
+            value <= 0.0 -> "Berat barang harus lebih dari 0 kg"
+            value > 10000.0 -> "Berat melebihi batas wajar per pengambilan"
+            else -> null
+        }
+    }
+
+    fun validateSackCount(sackText: String): String? {
+        val value = sackText.trim().toIntOrNull()
+        return when {
+            sackText.isBlank() -> "Jumlah karung wajib diisi"
+            value == null -> "Jumlah karung harus berupa bilangan bulat"
+            value < 1 -> "Jumlah karung minimal 1"
+            value > 500 -> "Jumlah karung melebihi batas wajar"
+            else -> null
+        }
+    }
 }
