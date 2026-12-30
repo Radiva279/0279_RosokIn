@@ -1,8 +1,10 @@
 package com.example.rosokin.ui.screens
 
+import android.app.DatePickerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -41,7 +44,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.rosokin.data.model.PickupDto
@@ -56,6 +61,7 @@ import com.example.rosokin.ui.theme.Slate900
 import com.example.rosokin.ui.viewmodel.PickupViewModel
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 import kotlin.time.Duration.Companion.seconds
 
@@ -69,6 +75,7 @@ fun PickupFormScreen(
     onBack: () -> Unit,
     onSuccess: () -> Unit
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
 
     val isEditMode = initialPickup != null
@@ -90,8 +97,28 @@ fun PickupFormScreen(
             initialPickup?.pickupOption?.takeIf { it in pickupOptions } ?: pickupOptions.first()
         )
     }
+    var requestedDate by remember(initialPickup?.id) { mutableStateOf("") }
 
     var categoryError by remember { mutableStateOf<String?>(null) }
+    var requestedDateError by remember { mutableStateOf<String?>(null) }
+
+    val openRequestedDatePicker = {
+        val tomorrow = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_YEAR, 1)
+        }
+        val dialog = DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
+                requestedDate = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, dayOfMonth)
+                requestedDateError = null
+            },
+            tomorrow.get(Calendar.YEAR),
+            tomorrow.get(Calendar.MONTH),
+            tomorrow.get(Calendar.DAY_OF_MONTH)
+        )
+        dialog.datePicker.minDate = tomorrow.timeInMillis
+        dialog.show()
+    }
 
     val handleBack = {
         viewModel.clearFeedback()
@@ -327,7 +354,68 @@ fun PickupFormScreen(
                             BentoSelectableChip(
                                 label = option,
                                 selected = pickupOption == option,
-                                onClick = { pickupOption = option }
+                                onClick = {
+                                    pickupOption = option
+                                    if (option != OPTION_OTHER_DAY) {
+                                        requestedDateError = null
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    // Pemilih Tanggal Khusus Opsi "Pengajuan Hari Lain"
+                    if (pickupOption == OPTION_OTHER_DAY) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MintCanvasBg,
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (requestedDateError != null) DangerRed else MintBorder
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(onClick = openRequestedDatePicker)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column {
+                                    Text(
+                                        text = "Tanggal Pengajuan Penjemputan *",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (requestedDateError != null) DangerRed else Slate600
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = if (requestedDate.isBlank()) {
+                                            "Pilih hari / tanggal yang diinginkan"
+                                        } else {
+                                            formatRequestedDate(requestedDate)
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (requestedDate.isBlank()) Color(0xFF94A3B8) else Slate900
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.CalendarMonth,
+                                    contentDescription = "Pilih tanggal",
+                                    tint = if (requestedDateError != null) DangerRed else EmeraldPrimary
+                                )
+                            }
+                        }
+
+                        requestedDateError?.let { err ->
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = err,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = DangerRed
                             )
                         }
                     }
