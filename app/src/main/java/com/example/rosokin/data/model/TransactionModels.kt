@@ -36,3 +36,14 @@ data class PickupRequest(
     @SerializedName("longitude") val longitude: Double,
     @SerializedName("notes") val notes: String? = null
 )
+
+data class CollectionDto(
+    @SerializedName("id") val id: String,
+    @SerializedName("pickup_id") val pickupId: String,
+    @SerializedName("admin_id") val adminId: String? = null,
+    @SerializedName("admin_name") val adminName: String? = null,
+    @SerializedName("weight_kg") val weightKg: Double = 0.0,
+    @SerializedName("sack_count") val sackCount: Int = 1,
+    @SerializedName("notes") val notes: String? = null,
+    @SerializedName("collected_at") val collectedAt: String? = null
+)
