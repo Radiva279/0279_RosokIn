@@ -14,12 +14,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,6 +52,9 @@ import androidx.navigation.compose.rememberNavController
 import com.example.rosokin.AppContainer
 import com.example.rosokin.R
 import com.example.rosokin.data.model.PickupDto
+import com.example.rosokin.ui.screens.AdminQueueScreen
+import com.example.rosokin.ui.screens.AdminRecapScreen
+import com.example.rosokin.ui.screens.CategoryScreen
 import com.example.rosokin.ui.screens.LoginScreen
 import com.example.rosokin.ui.screens.PickupFormScreen
 import com.example.rosokin.ui.screens.ProfileScreen
@@ -138,6 +146,21 @@ fun RosokInNavGraph(
             WargaMainShell(
                 authViewModel = authViewModel,
                 scheduleViewModel = scheduleViewModel,
+                pickupViewModel = pickupViewModel,
+                collectionViewModel = collectionViewModel,
+                onLoggedOut = {
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(Routes.ADMIN_HOME) {
+            AdminMainShell(
+                authViewModel = authViewModel,
+                scheduleViewModel = scheduleViewModel,
+                categoryViewModel = categoryViewModel,
                 pickupViewModel = pickupViewModel,
                 collectionViewModel = collectionViewModel,
                 onLoggedOut = {
@@ -348,5 +371,71 @@ private fun BentoNavItem(
             color = if (selected) activeColor else inactiveColor,
             maxLines = 1
         )
+    }
+}
+
+@Composable
+private fun AdminMainShell(
+    authViewModel: AuthViewModel,
+    scheduleViewModel: ScheduleViewModel,
+    categoryViewModel: CategoryViewModel,
+    pickupViewModel: PickupViewModel,
+    collectionViewModel: CollectionViewModel,
+    onLoggedOut: () -> Unit
+) {
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                NavigationBarItem(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    icon = { Icon(Icons.Rounded.LocalShipping, contentDescription = "Antrean") },
+                    label = { Text("Antrean") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    icon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = "Jadwal") },
+                    label = { Text("Jadwal") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    icon = { Icon(Icons.Rounded.Category, contentDescription = "Kategori") },
+                    label = { Text("Kategori") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
+                    icon = { Icon(Icons.Rounded.Assessment, contentDescription = "Rekap") },
+                    label = { Text("Rekap") }
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 4,
+                    onClick = { selectedTab = 4 },
+                    icon = { Icon(Icons.Rounded.Person, contentDescription = "Profil") },
+                    label = { Text("Profil") }
+                )
+            }
+        }
+    ) { innerPadding ->
+        Box(modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding())) {
+            when (selectedTab) {
+                0 -> AdminQueueScreen(
+                    pickupViewModel = pickupViewModel,
+                    collectionViewModel = collectionViewModel
+                )
+                1 -> ScheduleScreen(viewModel = scheduleViewModel, isAdmin = true)
+                2 -> CategoryScreen(viewModel = categoryViewModel)
+                3 -> AdminRecapScreen(viewModel = collectionViewModel)
+                4 -> ProfileScreen(
+                    viewModel = authViewModel,
+                    onNavigateBack = null,
+                    onLoggedOut = onLoggedOut
+                )
+            }
+        }
     }
 }
