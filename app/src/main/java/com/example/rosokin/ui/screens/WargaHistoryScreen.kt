@@ -1,5 +1,8 @@
 package com.example.rosokin.ui.screens
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,10 +26,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Inventory2
@@ -55,6 +61,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,12 +93,14 @@ fun WargaHistoryScreen(
     @Suppress("UNUSED_PARAMETER") onCreateClick: () -> Unit = {},
     onEditClick: (PickupDto) -> Unit = {}
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     val collectionState by collectionViewModel.uiState.collectAsState()
 
     var searchQuery by remember { mutableStateOf("") }
     var pickupToCancel by remember { mutableStateOf<PickupDto?>(null) }
     var showReceiptDialog by remember { mutableStateOf(false) }
+    var openedReceiptText by remember { mutableStateOf<String?>(null) }
 
     val statuses = listOf("Semua", "Menunggu", "Diproses", "Selesai", "Dibatalkan")
 
@@ -105,6 +115,27 @@ fun WargaHistoryScreen(
                         item.notes.orEmpty().contains(q, ignoreCase = true) ||
                         item.locationType.contains(q, ignoreCase = true) ||
                         item.pickupOption.contains(q, ignoreCase = true)
+            }
+        }
+    }
+
+    // Baca kembali berkas tanda terima lokal yang tersimpan (Pedoman File Storage)
+    val openReceiptFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val content = context.contentResolver.openInputStream(uri)
+                    ?.bufferedReader(Charsets.UTF_8)
+                    ?.use { it.readText() }
+                    .orEmpty()
+                openedReceiptText = content.ifBlank { "(Berkas kosong)" }
+            } catch (e: Exception) {
+                Toast.makeText(
+                    context,
+                    "Gagal membaca berkas: ${e.message ?: "Error tidak diketahui"}",
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
     }
@@ -156,20 +187,39 @@ fun WargaHistoryScreen(
                 )
             }
 
-            Surface(
-                onClick = { viewModel.loadPickups(status = uiState.statusFilter, rt = "") },
-                shape = CircleShape,
-                color = Color.White,
-                shadowElevation = 2.dp,
-                modifier = Modifier.size(42.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Muat ulang",
-                        tint = EmeraldDeep,
-                        modifier = Modifier.size(20.dp)
-                    )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(
+                    onClick = { openReceiptFileLauncher.launch(arrayOf("text/plain", "text/*")) },
+                    shape = CircleShape,
+                    color = Color.White,
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.FolderOpen,
+                            contentDescription = "Baca bukti tersimpan",
+                            tint = EmeraldDeep,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                Surface(
+                    onClick = { viewModel.loadPickups(status = uiState.statusFilter, rt = "") },
+                    shape = CircleShape,
+                    color = Color.White,
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = "Muat ulang",
+                            tint = EmeraldDeep,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -376,6 +426,46 @@ fun WargaHistoryScreen(
             onDismiss = {
                 showReceiptDialog = false
                 collectionViewModel.clearReceipt()
+            }
+        )
+    }
+
+    // Dialog Pratinjau Berkas Tanda Terima Lokal
+    openedReceiptText?.let { content ->
+        AlertDialog(
+            onDismissRequest = { openedReceiptText = null },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = Color.White,
+            title = {
+                Text(
+                    text = "Bukti Tanda Terima Lokal",
+                    fontWeight = FontWeight.Bold,
+                    color = Slate900
+                )
+            },
+            text = {
+                Surface(
+                    color = MintCanvasBg,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, MintBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 320.dp)
+                ) {
+                    Text(
+                        text = content,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        color = Slate900,
+                        modifier = Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(12.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { openedReceiptText = null }) {
+                    Text("Tutup", fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                }
             }
         )
     }
