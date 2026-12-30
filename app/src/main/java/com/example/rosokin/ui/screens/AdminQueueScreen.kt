@@ -1,5 +1,7 @@
 package com.example.rosokin.ui.screens
 
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -10,26 +12,37 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AssignmentTurnedIn
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,21 +57,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.rosokin.data.model.PickupDto
 import com.example.rosokin.ui.components.EmptyStateView
 import com.example.rosokin.ui.components.FeedbackBanner
+import com.example.rosokin.ui.components.ReceiptDialog
+import com.example.rosokin.ui.components.RecordCollectionDialog
 import com.example.rosokin.ui.components.StatusBadge
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
 import com.example.rosokin.ui.theme.MintBentoSoft
+import com.example.rosokin.ui.theme.MintBorder
 import com.example.rosokin.ui.theme.MintCanvasBg
 import com.example.rosokin.ui.theme.Slate600
 import com.example.rosokin.ui.theme.Slate900
 import com.example.rosokin.ui.viewmodel.CollectionViewModel
 import com.example.rosokin.ui.viewmodel.PickupViewModel
+import com.example.rosokin.utils.DateTimeUtils
+import com.example.rosokin.utils.LocationHelper
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.time.Duration.Companion.seconds
@@ -68,10 +87,14 @@ fun AdminQueueScreen(
     pickupViewModel: PickupViewModel,
     collectionViewModel: CollectionViewModel
 ) {
+    val context = LocalContext.current
     val pickupState by pickupViewModel.uiState.collectAsState()
     val collectionState by collectionViewModel.uiState.collectAsState()
 
     var searchQuery by remember { mutableStateOf("") }
+    var pickupToRecord by remember { mutableStateOf<PickupDto?>(null) }
+    var showReceiptDialog by remember { mutableStateOf(false) }
+
     val statuses = listOf("Semua", "Menunggu", "Diproses", "Selesai", "Dibatalkan")
 
     // Pencarian nama warga, catatan, alamat, atau kategori (REQ-21)
@@ -352,8 +375,79 @@ fun AdminQueueScreen(
                         icon = Icons.Rounded.AssignmentTurnedIn
                     )
                 }
+            } else {
+                items(filteredPickups, key = { it.id }) { pickup ->
+                    AdminQueueBentoCard(
+                        pickup = pickup,
+                        isSubmitting = pickupState.isSubmitting,
+                        onStartProcessClick = { pickupViewModel.processPickup(pickup.id) },
+                        onRecordClick = { pickupToRecord = pickup },
+                        onOpenMapsClick = {
+                            val lat: Double? = pickup.latitude
+                            val lng: Double? = pickup.longitude
+                            if (lat == null || lng == null || (lat == 0.0 && lng == 0.0)) {
+                                Toast.makeText(
+                                    context,
+                                    "Koordinat GPS laporan tidak tersedia.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                val opened = LocationHelper.openInMaps(
+                                    context = context,
+                                    latitude = lat,
+                                    longitude = lng,
+                                    label = "Jemput Rosok - ${pickup.wargaName ?: "Warga"}"
+                                )
+                                if (!opened) {
+                                    Toast.makeText(
+                                        context,
+                                        "Aplikasi Google Maps tidak ditemukan di perangkat ini.",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            }
+                        },
+                        onViewReceipt = {
+                            showReceiptDialog = true
+                            collectionViewModel.loadReceipt(pickup.id)
+                        }
+                    )
+                }
             }
         }
+    }
+
+    // Dialog Catat Hasil Penjemputan (hanya untuk status Diproses)
+    pickupToRecord?.let { target ->
+        RecordCollectionDialog(
+            pickup = target,
+            isSubmitting = collectionState.isSubmitting,
+            onDismiss = { pickupToRecord = null },
+            onSubmit = { weightKg, sackCount, notes ->
+                collectionViewModel.recordCollection(
+                    pickupId = target.id,
+                    categoryId = target.categoryId,
+                    weightKg = weightKg,
+                    sackCount = sackCount,
+                    notes = notes
+                ) {
+                    pickupToRecord = null
+                    pickupViewModel.loadPickups()
+                }
+            }
+        )
+    }
+
+    // Dialog Tanda Terima
+    if (showReceiptDialog) {
+        ReceiptDialog(
+            receipt = collectionState.selectedReceipt,
+            isLoading = collectionState.isLoadingReceipt,
+            onDismiss = {
+                showReceiptDialog = false
+                collectionViewModel.clearReceipt()
+            }
+        )
     }
 }
 
@@ -367,6 +461,7 @@ private fun AdminQueueBentoCard(
     onViewReceipt: () -> Unit
 ) {
     val reportCode = remember(pickup.id) { formatAdminShortId(pickup.id) }
+    val createdTimeText = remember(pickup.createdAt) { DateTimeUtils.formatToWib(pickup.createdAt) }
 
     Surface(
         color = Color.White,
@@ -422,6 +517,218 @@ private fun AdminQueueBentoCard(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 StatusBadge(status = pickup.status)
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(MintBorder.copy(alpha = 0.65f))
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            if (createdTimeText != "-") {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Schedule,
+                        contentDescription = null,
+                        tint = EmeraldPrimary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = createdTimeText,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Slate900
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.LocalShipping,
+                    contentDescription = null,
+                    tint = Slate600,
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = "${pickup.locationType} • ${pickup.pickupOption}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Slate600,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (!pickup.wargaPhone.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Phone,
+                        contentDescription = null,
+                        tint = Slate600,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = pickup.wargaPhone,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate600
+                    )
+                }
+            }
+
+            if (!pickup.wargaAddress.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Home,
+                        contentDescription = null,
+                        tint = Slate600,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = pickup.wargaAddress,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate600,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (!pickup.notes.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    color = MintCanvasBg,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MintBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Catatan: ${pickup.notes}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate600,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                    )
+                }
+            }
+
+            when (pickup.status) {
+                "Menunggu" -> {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Button(
+                            onClick = onStartProcessClick,
+                            enabled = !isSubmitting,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = EmeraldPrimary,
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Proses Penjemputan", fontWeight = FontWeight.Bold)
+                        }
+
+                        OutlinedButton(
+                            onClick = onOpenMapsClick,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.55f)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = MintBentoSoft,
+                                contentColor = EmeraldDeep
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Map,
+                                contentDescription = "Buka Peta",
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Peta", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+
+                "Diproses" -> {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Button(
+                            onClick = onRecordClick,
+                            enabled = !isSubmitting,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = EmeraldPrimary,
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Catat & Selesai", fontWeight = FontWeight.Bold)
+                        }
+
+                        OutlinedButton(
+                            onClick = onOpenMapsClick,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.55f)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = MintBentoSoft,
+                                contentColor = EmeraldDeep
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Map,
+                                contentDescription = "Buka Peta",
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Peta", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+
+                "Selesai" -> {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedButton(
+                        onClick = onViewReceipt,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.45f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = MintBentoSoft,
+                            contentColor = EmeraldDeep
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Lihat Tanda Terima", fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
     }
