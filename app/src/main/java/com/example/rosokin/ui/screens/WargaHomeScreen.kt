@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.rosokin.data.model.UserDto
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
@@ -256,6 +257,61 @@ fun WargaHomeScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun WeekDayPill(
+    item: WeekDayItem,
+    hasSchedule: Boolean
+) {
+    Surface(
+        color = if (item.isToday) EmeraldPrimary else Color.White,
+        shape = RoundedCornerShape(22.dp),
+        shadowElevation = if (item.isToday) 4.dp else 0.dp,
+        modifier = Modifier.width(42.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = item.dayShort,
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 10.sp,
+                color = if (item.isToday) Color.White.copy(alpha = 0.85f) else Slate600
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (item.isToday) Color.White else Color.Transparent
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = item.dayNumber,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (item.isToday) EmeraldPrimary else Slate900
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Box(
+                modifier = Modifier
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(
+                        when {
+                            hasSchedule && item.isToday -> Color.White
+                            hasSchedule -> EmeraldPrimary
+                            else -> Color.Transparent
+                        }
+                    )
+            )
         }
     }
 }
