@@ -40,4 +40,36 @@ class CategoryRepository(private val apiService: ApiService) {
             ApiResult.Error(e.localizedMessage ?: "Gagal menambahkan kategori.")
         }
     }
+
+    suspend fun updateCategory(id: String, request: CategoryRequest): ApiResult<CategoryDto> {
+        return try {
+            val response = apiService.updateCategory(id, request)
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true && body.data != null) {
+                ApiResult.Success(body.data, body.message ?: "Kategori berhasil diperbarui.")
+            } else {
+                ApiResult.Error(response.extractErrorMessage("Gagal memperbarui kategori."), response.code())
+            }
+        } catch (e: IOException) {
+            ApiResult.Error("Tidak dapat terhubung ke server.")
+        } catch (e: Exception) {
+            ApiResult.Error(e.localizedMessage ?: "Gagal memperbarui kategori.")
+        }
+    }
+
+    suspend fun deleteCategory(id: String): ApiResult<Unit> {
+        return try {
+            val response = apiService.deleteCategory(id)
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true) {
+                ApiResult.Success(Unit, body.message ?: "Kategori berhasil dihapus.")
+            } else {
+                ApiResult.Error(response.extractErrorMessage("Gagal menghapus kategori."), response.code())
+            }
+        } catch (e: IOException) {
+            ApiResult.Error("Tidak dapat terhubung ke server.")
+        } catch (e: Exception) {
+            ApiResult.Error(e.localizedMessage ?: "Gagal menghapus kategori.")
+        }
+    }
 }
