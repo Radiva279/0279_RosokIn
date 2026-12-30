@@ -1,17 +1,39 @@
 package com.example.rosokin.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.example.rosokin.data.model.ScheduleDto
+import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.MintCanvasBg
+import com.example.rosokin.ui.theme.Slate600
+import com.example.rosokin.ui.theme.Slate900
 import com.example.rosokin.ui.viewmodel.ScheduleViewModel
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -31,9 +53,17 @@ fun ScheduleScreen(
     isAdmin: Boolean
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(Unit) {
         viewModel.loadSchedules(uiState.rtFilter)
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30.seconds)
+            nowMillis = System.currentTimeMillis()
+        }
     }
 
     LaunchedEffect(uiState.feedbackMessage) {
@@ -53,6 +83,53 @@ fun ScheduleScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
+            // Header Ringan Soft Mint Bento
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 14.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Jadwal Keliling RT",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Slate900
+                    )
+                    Text(
+                        text = if (isAdmin) {
+                            "Kelola jadwal penjemputan rutin per wilayah RT"
+                        } else {
+                            "Jadwal penjemputan rutin barang rosok warga"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate600
+                    )
+                }
+
+                Surface(
+                    onClick = {
+                        nowMillis = System.currentTimeMillis()
+                        viewModel.loadSchedules(uiState.rtFilter)
+                    },
+                    shape = CircleShape,
+                    color = Color.White,
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = "Muat ulang",
+                            tint = EmeraldDeep,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }
