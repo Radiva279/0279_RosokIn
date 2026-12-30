@@ -1,6 +1,7 @@
 package com.example.rosokin.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -59,6 +61,7 @@ fun AdminQueueScreen(
     val collectionState by collectionViewModel.uiState.collectAsState()
 
     var searchQuery by remember { mutableStateOf("") }
+    val statuses = listOf("Semua", "Menunggu", "Diproses", "Selesai", "Dibatalkan")
 
     LaunchedEffect(Unit) {
         pickupViewModel.loadPickups()
@@ -237,6 +240,33 @@ fun AdminQueueScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        // Filter Status Model Pil
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            statuses.forEach { status ->
+                val isSelected = pickupState.statusFilter == status
+                Surface(
+                    onClick = { pickupViewModel.onStatusFilterChange(status) },
+                    shape = CircleShape,
+                    color = if (isSelected) EmeraldPrimary else Color.White,
+                    shadowElevation = if (isSelected) 3.dp else 1.dp
+                ) {
+                    Text(
+                        text = status,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isSelected) Color.White else Slate600,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
+                    )
                 }
             }
         }
