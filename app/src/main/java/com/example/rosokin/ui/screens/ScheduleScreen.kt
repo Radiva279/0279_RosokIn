@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -338,6 +340,34 @@ fun ScheduleScreen(
                     }
                 }
             }
+        }
+
+        // FAB Tambah Jadwal di Kanan Bawah (Khusus Admin)
+        if (isAdmin) {
+            ExtendedFloatingActionButton(
+                onClick = {
+                    editingSchedule = null
+                    showFormDialog = true
+                },
+                containerColor = EmeraldPrimary,
+                contentColor = Color.White,
+                shape = RoundedCornerShape(18.dp),
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "Tambah Jadwal"
+                    )
+                },
+                text = {
+                    Text(
+                        text = "Tambah",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 20.dp, bottom = 20.dp)
+            )
         }
     }
 }
