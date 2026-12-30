@@ -17,3 +17,26 @@ data class PaginationMeta(
     @SerializedName("total_items") val totalItems: Int = 0,
     @SerializedName("total_pages") val totalPages: Int = 0
 )
+
+data class ErrorBody(
+    @SerializedName("success") val success: Boolean = false,
+    @SerializedName("message") val message: String? = null
+)
+
+sealed class ApiResult<out T> {
+    data class Success<T>(val data: T, val message: String? = null) : ApiResult<T>()
+    data class Error(val message: String, val code: Int? = null) : ApiResult<Nothing>()
+}
+
+fun <T> Response<T>.extractErrorMessage(defaultMsg: String = "Terjadi kesalahan pada server."): String {
+    return try {
+        val raw = errorBody()?.string()
+        if (!raw.isNullOrBlank()) {
+            Gson().fromJson(raw, ErrorBody::class.java)?.message ?: defaultMsg
+        } else {
+            defaultMsg
+        }
+    } catch (e: Exception) {
+        defaultMsg
+    }
+}
