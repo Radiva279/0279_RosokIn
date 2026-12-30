@@ -19,6 +19,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Phone
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +33,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,12 +44,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.rosokin.R
+import com.example.rosokin.ui.components.FeedbackBanner
+import com.example.rosokin.ui.components.RosokTextField
 import com.example.rosokin.ui.theme.EmeraldAccent
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
+import com.example.rosokin.ui.theme.MintBorder
 import com.example.rosokin.ui.viewmodel.AuthViewModel
+import com.example.rosokin.utils.Validators
 
 @Composable
 fun RegisterScreen(
@@ -51,6 +63,12 @@ fun RegisterScreen(
     onNavigateBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    var fullName by remember { mutableStateOf("") }
+    var noHp by remember { mutableStateOf("") }
+
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var phoneError by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
         onDispose { viewModel.clearMessages() }
@@ -141,6 +159,82 @@ fun RegisterScreen(
                     )
                 }
             }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = (-24).dp)
+                    .padding(horizontal = dimensionResource(R.dimen.spacing_xl))
+            ) {
+                Card(
+                    shape = RoundedCornerShape(dimensionResource(R.dimen.radius_xl)),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MintBorder),
+                    elevation = CardDefaults.cardElevation(
+                        defaultElevation = dimensionResource(R.dimen.elevation_card)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(dimensionResource(R.dimen.spacing_xl))) {
+                        Text(
+                            text = stringResource(R.string.auth_register_header),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        uiState.errorMessage?.let {
+                            FeedbackBanner(
+                                message = it,
+                                isError = true,
+                                onDismiss = { viewModel.clearMessages() }
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                        }
+
+                        RegisterSectionHeader(title = "1. Data Diri")
+
+                        RosokTextField(
+                            value = fullName,
+                            onValueChange = {
+                                fullName = it.take(60)
+                                nameError = Validators.validateFullName(fullName)
+                            },
+                            label = stringResource(R.string.label_full_name),
+                            placeholder = stringResource(R.string.hint_full_name),
+                            leadingIcon = Icons.Rounded.Person,
+                            errorText = nameError,
+                            enabled = !uiState.isLoading
+                        )
+                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_md)))
+
+                        RosokTextField(
+                            value = noHp,
+                            onValueChange = {
+                                noHp = it.filter { ch -> ch.isDigit() }.take(14)
+                                phoneError = Validators.validatePhone(noHp)
+                            },
+                            label = stringResource(R.string.label_phone),
+                            placeholder = stringResource(R.string.hint_phone),
+                            leadingIcon = Icons.Rounded.Phone,
+                            keyboardType = KeyboardType.Phone,
+                            errorText = phoneError,
+                            enabled = !uiState.isLoading
+                        )
+                    }
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun RegisterSectionHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = EmeraldPrimary,
+        modifier = Modifier.padding(bottom = 10.dp)
+    )
 }
