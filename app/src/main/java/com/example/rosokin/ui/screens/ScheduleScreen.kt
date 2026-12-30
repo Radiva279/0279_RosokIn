@@ -1,7 +1,10 @@
 package com.example.rosokin.ui.screens
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +36,8 @@ import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -40,8 +45,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -73,6 +81,7 @@ import com.example.rosokin.ui.theme.Slate900
 import com.example.rosokin.ui.viewmodel.ScheduleViewModel
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.time.Duration.Companion.seconds
@@ -370,6 +379,31 @@ fun ScheduleScreen(
             )
         }
     }
+
+    // Dialog Tambah / Ubah Jadwal (Admin)
+    if (showFormDialog && isAdmin) {
+        ScheduleFormDialog(
+            initialSchedule = editingSchedule,
+            isSubmitting = uiState.isSubmitting,
+            onDismiss = {
+                showFormDialog = false
+                editingSchedule = null
+            },
+            onSave = { rt, date, startTime, endTime, notes ->
+                viewModel.saveSchedule(
+                    editingSchedule?.id,
+                    rt,
+                    date,
+                    startTime,
+                    endTime,
+                    notes
+                ) {
+                    showFormDialog = false
+                    editingSchedule = null
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -618,6 +652,234 @@ private fun ScheduleBentoCard(
             }
         }
     }
+}
+
+@Composable
+private fun ScheduleFormDialog(
+    initialSchedule: ScheduleDto?,
+    isSubmitting: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (rt: String, date: String, startTime: String, endTime: String, notes: String) -> Unit
+) {
+    val context = LocalContext.current
+    val cal = Calendar.getInstance()
+
+    var rt by remember(initialSchedule?.id) { mutableStateOf(initialSchedule?.rt.orEmpty()) }
+    var collectionDate by remember(initialSchedule?.id) {
+        mutableStateOf(initialSchedule?.collectionDate?.take(10).orEmpty())
+    }
+    var startTime by remember(initialSchedule?.id) {
+        mutableStateOf(
+            initialSchedule?.startTime?.take(5).orEmpty().ifBlank { "08:00" }
+        )
+    }
+    var endTime by remember(initialSchedule?.id) {
+        mutableStateOf(
+            initialSchedule?.endTime?.take(5).orEmpty().ifBlank { "11:00" }
+        )
+    }
+    var notes by remember(initialSchedule?.id) { mutableStateOf(initialSchedule?.notes.orEmpty()) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    val openDatePicker = {
+        val dialog = DatePickerDialog(
+            context,
+            { _, year, month, dayOfMonth ->
+                collectionDate = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, dayOfMonth)
+                errorText = null
+            },
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH),
+            cal.get(Calendar.DAY_OF_MONTH)
+        )
+        if (initialSchedule == null) {
+            dialog.datePicker.minDate = System.currentTimeMillis() - 1_000L
+        }
+        dialog.show()
+    }
+
+    val openTimePicker = { isStart: Boolean ->
+        val currentParts = (if (isStart) startTime else endTime).split(":")
+        val initHour = currentParts.getOrNull(0)?.toIntOrNull() ?: if (isStart) 8 else 11
+        val initMinute = currentParts.getOrNull(1)?.toIntOrNull() ?: 0
+        TimePickerDialog(
+            context,
+            { _, hour, minute ->
+                val formatted = String.format(Locale.US, "%02d:%02d", hour, minute)
+                if (isStart) startTime = formatted else endTime = formatted
+                errorText = null
+            },
+            initHour,
+            initMinute,
+            true
+        ).show()
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (!isSubmitting) onDismiss() },
+        shape = RoundedCornerShape(24.dp),
+        containerColor = Color.White,
+        title = {
+            Text(
+                text = if (initialSchedule == null) "Tambah Jadwal Keliling" else "Ubah Jadwal Keliling",
+                fontWeight = FontWeight.Bold,
+                color = Slate900
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = rt,
+                    onValueChange = {
+                        rt = it
+                        errorText = null
+                    },
+                    label = { Text("Wilayah RT") },
+                    placeholder = { Text("Contoh: RT 12 atau Semua RT") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MintCanvasBg,
+                    border = BorderStroke(1.dp, MintBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(onClick = openDatePicker)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text(
+                                text = "Tanggal Keliling",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Slate600
+                            )
+                            Text(
+                                text = if (collectionDate.isBlank()) "Pilih tanggal" else formatScheduleDate(collectionDate),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Slate900
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Rounded.CalendarMonth,
+                            contentDescription = null,
+                            tint = EmeraldPrimary
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MintCanvasBg,
+                        border = BorderStroke(1.dp, MintBorder),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { openTimePicker(true) }
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = "Jam Mulai",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Slate600
+                            )
+                            Text(
+                                text = "$startTime WIB",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Slate900
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MintCanvasBg,
+                        border = BorderStroke(1.dp, MintBorder),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { openTimePicker(false) }
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = "Jam Selesai",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Slate600
+                            )
+                            Text(
+                                text = "$endTime WIB",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Slate900
+                            )
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    label = { Text("Catatan (Opsional)") },
+                    placeholder = { Text("Contoh: Harap taruh rosok di depan rumah") },
+                    maxLines = 3,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                errorText?.let { err ->
+                    Text(
+                        text = err,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = DangerRed
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !isSubmitting,
+                onClick = {
+                    when {
+                        rt.isBlank() -> errorText = "Wilayah RT wajib diisi."
+                        collectionDate.isBlank() -> errorText = "Tanggal keliling wajib dipilih."
+                        endTime <= startTime -> errorText = "Jam selesai harus lebih akhir dari jam mulai."
+                        else -> onSave(
+                            rt.trim(),
+                            collectionDate.trim(),
+                            startTime.trim(),
+                            endTime.trim(),
+                            notes.trim()
+                        )
+                    }
+                },
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+            ) {
+                Text(if (isSubmitting) "Menyimpan..." else "Simpan", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                enabled = !isSubmitting,
+                onClick = onDismiss
+            ) {
+                Text("Batal")
+            }
+        }
+    )
 }
 
 private fun resolveScheduleStatus(schedule: ScheduleDto, nowMillis: Long): ScheduleStatus {
