@@ -48,6 +48,20 @@ class PickupViewModel(
         _uiState.update { it.copy(feedbackMessage = null) }
     }
 
+    fun onStatusFilterChange(status: String) {
+        _uiState.update { it.copy(statusFilter = status) }
+        loadPickups(status = status, rt = _uiState.value.rtFilter)
+    }
+
+    fun onRtFilterChange(rt: String) {
+        _uiState.update { it.copy(rtFilter = rt) }
+        filterJob?.cancel()
+        filterJob = viewModelScope.launch {
+            delay(300)
+            loadPickups(status = _uiState.value.statusFilter, rt = rt)
+        }
+    }
+
     fun loadCategories() {
         viewModelScope.launch {
             when (val res = categoryRepository.getCategories()) {
@@ -174,6 +188,60 @@ class PickupViewModel(
                         feedbackMessage = lastError ?: "Gagal mengirim laporan penjemputan.",
                         isFeedbackError = true
                     )
+                }
+            }
+        }
+    }
+
+    fun cancelPickup(id: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, feedbackMessage = null) }
+            when (val result = pickupRepository.cancelPickup(id)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            feedbackMessage = result.message,
+                            isFeedbackError = false
+                        )
+                    }
+                    loadPickups()
+                }
+                is ApiResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            feedbackMessage = result.message,
+                            isFeedbackError = true
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun processPickup(id: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, feedbackMessage = null) }
+            when (val result = pickupRepository.processPickup(id)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            feedbackMessage = result.message,
+                            isFeedbackError = false
+                        )
+                    }
+                    loadPickups()
+                }
+                is ApiResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            feedbackMessage = result.message,
+                            isFeedbackError = true
+                        )
+                    }
                 }
             }
         }
