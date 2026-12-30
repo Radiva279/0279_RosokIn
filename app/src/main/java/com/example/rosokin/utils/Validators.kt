@@ -124,4 +124,56 @@ object Validators {
             else -> null
         }
     }
+
+    fun validateDate(date: String, allowPastDate: Boolean = false): String? {
+        val trimmed = date.trim()
+        if (trimmed.isEmpty()) return "Tanggal pelaksanaan wajib diisi"
+        if (!DATE_REGEX.matches(trimmed)) return "Gunakan format YYYY-MM-DD (contoh: 2026-12-30)"
+
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
+        val parsedDate = try {
+            sdf.parse(trimmed)
+        } catch (_: Exception) {
+            return "Tanggal kalender tidak valid"
+        } ?: return "Tanggal kalender tidak valid"
+
+        if (!allowPastDate) {
+            val today = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.time
+            if (parsedDate.before(today)) {
+                return "Tanggal jadwal tidak boleh di masa lalu"
+            }
+        }
+        return null
+    }
+
+    fun validateTime(time: String, label: String): String? {
+        val trimmed = time.trim()
+        return when {
+            trimmed.isEmpty() -> "$label wajib diisi"
+            !TIME_REGEX.matches(trimmed) -> "Gunakan format HH:MM (contoh: 08:00)"
+            else -> null
+        }
+    }
+
+    fun validateTimeOrder(startTime: String, endTime: String): String? {
+        val startErr = validateTime(startTime, "Jam mulai")
+        val endErr = validateTime(endTime, "Jam selesai")
+        if (startErr != null || endErr != null) return endErr
+
+        val startParts = startTime.trim().split(":").map { it.toInt() }
+        val endParts = endTime.trim().split(":").map { it.toInt() }
+        val startMinutes = startParts[0] * 60 + startParts[1]
+        val endMinutes = endParts[0] * 60 + endParts[1]
+
+        return when {
+            endMinutes <= startMinutes -> "Jam selesai harus lebih akhir dari jam mulai"
+            endMinutes - startMinutes < 30 -> "Durasi jadwal minimal 30 menit"
+            else -> null
+        }
+    }
 }
