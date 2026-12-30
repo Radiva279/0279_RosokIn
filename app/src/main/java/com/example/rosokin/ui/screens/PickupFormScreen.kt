@@ -33,9 +33,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,6 +68,7 @@ import com.example.rosokin.ui.components.FeedbackBanner
 import com.example.rosokin.ui.theme.DangerRed
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
+import com.example.rosokin.ui.theme.MintBentoSoft
 import com.example.rosokin.ui.theme.MintBorder
 import com.example.rosokin.ui.theme.MintCanvasBg
 import com.example.rosokin.ui.theme.Slate600
@@ -110,11 +119,13 @@ fun PickupFormScreen(
     var requestedDate by remember(initialPickup?.id) { mutableStateOf("") }
     var latitude by remember(initialPickup?.id) { mutableStateOf(initialPickup?.latitude) }
     var longitude by remember(initialPickup?.id) { mutableStateOf(initialPickup?.longitude) }
+    var notes by remember(initialPickup?.id) { mutableStateOf(initialPickup?.notes.orEmpty()) }
 
     var isFetchingGps by remember { mutableStateOf(false) }
     var categoryError by remember { mutableStateOf<String?>(null) }
     var requestedDateError by remember { mutableStateOf<String?>(null) }
     var gpsError by remember { mutableStateOf<String?>(null) }
+    var notesError by remember { mutableStateOf<String?>(null) }
 
     val openRequestedDatePicker = {
         val tomorrow = Calendar.getInstance().apply {
@@ -484,6 +495,240 @@ fun PickupFormScreen(
                                 color = DangerRed
                             )
                         }
+                    }
+                }
+            }
+
+            // KARTU 3: Titik Koordinat GPS & Catatan
+            Surface(
+                color = Color.White,
+                shape = RoundedCornerShape(22.dp),
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(
+                        text = "Titik Koordinat GPS",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Slate900
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Digunakan petugas untuk navigasi cepat menuju titik penjemputan.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate600
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    val currentLat = latitude
+                    val currentLng = longitude
+                    if (currentLat != null && currentLng != null) {
+                        Surface(
+                            color = MintBentoSoft,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = EmeraldPrimary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = "Koordinat GPS Terkunci",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = EmeraldDeep
+                                    )
+                                    Text(
+                                        text = String.format(
+                                            Locale.US,
+                                            "%.6f, %.6f",
+                                            currentLat,
+                                            currentLng
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Slate600
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = requestGpsLock,
+                                enabled = !isFetchingGps,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, MintBorder),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = MintCanvasBg,
+                                    contentColor = EmeraldDeep
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(46.dp)
+                            ) {
+                                if (isFetchingGps) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = EmeraldPrimary
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Memuat...", fontWeight = FontWeight.SemiBold)
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MyLocation,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Perbarui", fontWeight = FontWeight.Bold)
+                                }
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    val opened = LocationHelper.openInMaps(
+                                        context = context,
+                                        latitude = currentLat,
+                                        longitude = currentLng,
+                                        label = "Lokasi Penjemputan RosokIn"
+                                    )
+                                    if (!opened) {
+                                        gpsError = "Aplikasi Google Maps tidak ditemukan di perangkat ini."
+                                    }
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.5f)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = MintBentoSoft,
+                                    contentColor = EmeraldDeep
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(46.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Map,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Lihat Peta", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = requestGpsLock,
+                            enabled = !isFetchingGps,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.6f)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = MintCanvasBg,
+                                contentColor = EmeraldDeep
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                        ) {
+                            if (isFetchingGps) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = EmeraldPrimary
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Mengambil Lokasi GPS...", fontWeight = FontWeight.SemiBold)
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.MyLocation,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Kunci Koordinat GPS", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    gpsError?.let { err ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DangerRed
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    Text(
+                        text = "Catatan / Patokan Alamat *",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Slate900
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = {
+                            notes = it
+                            if (notesError != null && it.isNotBlank()) {
+                                notesError = null
+                            }
+                        },
+                        placeholder = {
+                            Text(
+                                text = "Contoh: Rumah pagar hijau sebelah warung, rosok ditaruh di teras",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFF94A3B8)
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.EditNote,
+                                contentDescription = null,
+                                tint = if (notesError != null) DangerRed else EmeraldPrimary
+                            )
+                        },
+                        minLines = 3,
+                        maxLines = 4,
+                        isError = notesError != null,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = EmeraldPrimary,
+                            unfocusedBorderColor = MintBorder,
+                            errorBorderColor = DangerRed,
+                            focusedContainerColor = MintCanvasBg,
+                            unfocusedContainerColor = MintCanvasBg,
+                            errorContainerColor = MintCanvasBg
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    notesError?.let { err ->
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = err,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DangerRed
+                        )
                     }
                 }
             }
