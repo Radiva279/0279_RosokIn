@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -44,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -85,6 +87,10 @@ fun ScheduleScreen(
     isAdmin: Boolean
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    var showFormDialog by remember { mutableStateOf(false) }
+    var editingSchedule by remember { mutableStateOf<ScheduleDto?>(null) }
+    var scheduleToDelete by remember { mutableStateOf<ScheduleDto?>(null) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     val activeSchedules = remember(uiState.schedules, nowMillis) {
@@ -279,6 +285,56 @@ fun ScheduleScreen(
                             },
                             icon = Icons.Rounded.EventNote
                         )
+                    }
+                } else {
+                    items(activeSchedules, key = { it.id }) { schedule ->
+                        val status = remember(
+                            schedule.collectionDate,
+                            schedule.startTime,
+                            schedule.endTime,
+                            nowMillis
+                        ) {
+                            resolveScheduleStatus(schedule, nowMillis)
+                        }
+
+                        ScheduleBentoCard(
+                            schedule = schedule,
+                            status = status,
+                            isAdmin = isAdmin,
+                            onEditClick = {
+                                editingSchedule = schedule
+                                showFormDialog = true
+                            },
+                            onDeleteClick = { scheduleToDelete = schedule }
+                        )
+                    }
+
+                    if (finishedSchedules.isNotEmpty()) {
+                        item(key = "header_finished_schedules") {
+                            Text(
+                                text = "Riwayat Jadwal Selesai",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Slate600,
+                                modifier = Modifier.padding(
+                                    top = if (activeSchedules.isNotEmpty()) 8.dp else 0.dp,
+                                    bottom = 2.dp
+                                )
+                            )
+                        }
+
+                        items(finishedSchedules, key = { it.id }) { schedule ->
+                            ScheduleBentoCard(
+                                schedule = schedule,
+                                status = ScheduleStatus.FINISHED,
+                                isAdmin = isAdmin,
+                                onEditClick = {
+                                    editingSchedule = schedule
+                                    showFormDialog = true
+                                },
+                                onDeleteClick = { scheduleToDelete = schedule }
+                            )
+                        }
                     }
                 }
             }
