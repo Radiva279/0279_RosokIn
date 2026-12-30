@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.EventBusy
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.LocationOn
@@ -627,6 +628,82 @@ private fun HomeBentoLoadingCard() {
                 modifier = Modifier.size(26.dp),
                 strokeWidth = 3.dp,
                 color = EmeraldPrimary
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyScheduleBentoCard() {
+    Surface(
+        color = Color.White,
+        shape = RoundedCornerShape(22.dp),
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(MintBentoSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.EventBusy,
+                    contentDescription = null,
+                    tint = EmeraldDeep,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column {
+                Text(
+                    text = "Belum ada jadwal keliling",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Slate900
+                )
+                Text(
+                    text = "Jadwal rutin dari pengurus akan muncul di sini.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Slate600
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyPickupBentoCard() {
+    Surface(
+        color = Color.White,
+        shape = RoundedCornerShape(22.dp),
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 22.dp, horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "Belum ada laporan penjemputan",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = Slate900
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Tekan tombol + di tengah bawah untuk membuat laporan rosok.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Slate600
             )
         }
     }
