@@ -104,4 +104,24 @@ object Validators {
         val number = match.groupValues[1].toInt()
         return String.format(Locale.US, "RT %02d", number)
     }
+
+    fun validateCategoryName(name: String): String? {
+        val trimmed = name.trim()
+        return when {
+            trimmed.isEmpty() -> "Nama kategori wajib diisi"
+            trimmed.length < 2 -> "Nama kategori minimal 2 karakter"
+            trimmed.length > 50 -> "Nama kategori maksimal 50 karakter"
+            !trimmed.any { it.isLetter() } -> "Nama kategori harus mengandung huruf"
+            else -> null
+        }
+    }
+
+    fun validateCategoryUnit(unit: String): String? {
+        val trimmed = unit.trim()
+        return when {
+            trimmed.isEmpty() -> "Satuan wajib diisi (contoh: kg)"
+            !UNIT_REGEX.matches(trimmed) -> "Satuan hanya boleh huruf (contoh: kg, karung, pcs)"
+            else -> null
+        }
+    }
 }
