@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material3.Card
@@ -71,11 +72,15 @@ fun RegisterScreen(
     var noHp by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
     var rt by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
 
     var nameError by remember { mutableStateOf<String?>(null) }
     var phoneError by remember { mutableStateOf<String?>(null) }
     var addressError by remember { mutableStateOf<String?>(null) }
     var rtError by remember { mutableStateOf<String?>(null) }
+    var passwordError by remember { mutableStateOf<String?>(null) }
+    var confirmError by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
         onDispose { viewModel.clearMessages() }
@@ -262,6 +267,47 @@ fun RegisterScreen(
                             placeholder = stringResource(R.string.hint_rt),
                             leadingIcon = Icons.Rounded.LocationOn,
                             errorText = rtError,
+                            enabled = !uiState.isLoading
+                        )
+
+                        HorizontalDivider(
+                            color = MintBorder.copy(alpha = 0.7f),
+                            modifier = Modifier.padding(vertical = 18.dp)
+                        )
+
+                        RegisterSectionHeader(title = "3. Keamanan Akun")
+
+                        RosokTextField(
+                            value = password,
+                            onValueChange = {
+                                password = it.filterNot { ch -> ch.isWhitespace() }
+                                passwordError = Validators.validateNewPassword(password)
+                                if (confirmPassword.isNotEmpty()) {
+                                    confirmError = Validators.validateConfirmPassword(password, confirmPassword)
+                                }
+                            },
+                            label = stringResource(R.string.label_password),
+                            placeholder = "Min. 8 karakter (huruf & angka)",
+                            leadingIcon = Icons.Rounded.Lock,
+                            isPassword = true,
+                            keyboardType = KeyboardType.Password,
+                            errorText = passwordError,
+                            enabled = !uiState.isLoading
+                        )
+                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_md)))
+
+                        RosokTextField(
+                            value = confirmPassword,
+                            onValueChange = {
+                                confirmPassword = it.filterNot { ch -> ch.isWhitespace() }
+                                confirmError = Validators.validateConfirmPassword(password, confirmPassword)
+                            },
+                            label = stringResource(R.string.label_confirm_password),
+                            placeholder = stringResource(R.string.hint_confirm_password),
+                            leadingIcon = Icons.Rounded.Lock,
+                            isPassword = true,
+                            keyboardType = KeyboardType.Password,
+                            errorText = confirmError,
                             enabled = !uiState.isLoading
                         )
                     }
