@@ -316,6 +316,30 @@ fun CategoryScreen(viewModel: CategoryViewModel) {
             }
         )
     }
+
+    categoryToDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { categoryToDelete = null },
+            title = { Text("Hapus Kategori?", fontWeight = FontWeight.Bold) },
+            text = { Text("Kategori \"${target.name}\" akan dihapus dari daftar.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteCategory(target.id)
+                        categoryToDelete = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = DangerRed)
+                ) {
+                    Text("Ya, Hapus", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { categoryToDelete = null }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
 }
 
 @Composable
