@@ -70,13 +70,27 @@ fun PickupFormScreen(
     onSuccess: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
     val isEditMode = initialPickup != null
+    val locationTypes = listOf("Rumah Pribadi", "Bank Sampah RT")
+    val pickupOptions = listOf("Diambil di Rumah", "Titip di Luar Rumah", OPTION_OTHER_DAY)
 
     var selectedCategoryIds by remember(initialPickup?.id) {
         mutableStateOf(
             if (initialPickup != null) setOf(initialPickup.categoryId) else emptySet()
         )
     }
+    var locationType by remember(initialPickup?.id) {
+        mutableStateOf(
+            initialPickup?.locationType?.takeIf { it in locationTypes } ?: locationTypes.first()
+        )
+    }
+    var pickupOption by remember(initialPickup?.id) {
+        mutableStateOf(
+            initialPickup?.pickupOption?.takeIf { it in pickupOptions } ?: pickupOptions.first()
+        )
+    }
+
     var categoryError by remember { mutableStateOf<String?>(null) }
 
     val handleBack = {
@@ -262,6 +276,60 @@ fun PickupFormScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = DangerRed
                         )
+                    }
+                }
+            }
+
+            // KARTU 2: Jenis Lokasi & Opsi Penjemputan
+            Surface(
+                color = Color.White,
+                shape = RoundedCornerShape(22.dp),
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(
+                        text = "Jenis Lokasi",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Slate900
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        locationTypes.forEach { option ->
+                            BentoSelectableChip(
+                                label = option,
+                                selected = locationType == option,
+                                onClick = { locationType = option }
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    Text(
+                        text = "Opsi Penjemputan",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Slate900
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        pickupOptions.forEach { option ->
+                            BentoSelectableChip(
+                                label = option,
+                                selected = pickupOption == option,
+                                onClick = { pickupOption = option }
+                            )
+                        }
                     }
                 }
             }
