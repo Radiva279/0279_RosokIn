@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.rosokin.R
 import com.example.rosokin.ui.components.FeedbackBanner
+import com.example.rosokin.ui.components.RosokPrimaryButton
 import com.example.rosokin.ui.components.RosokTextField
 import com.example.rosokin.ui.theme.EmeraldAccent
 import com.example.rosokin.ui.theme.EmeraldDeep
@@ -67,6 +69,7 @@ fun RegisterScreen(
     onNavigateBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val focusManager = LocalFocusManager.current
 
     var fullName by remember { mutableStateOf("") }
     var noHp by remember { mutableStateOf("") }
@@ -309,6 +312,42 @@ fun RegisterScreen(
                             keyboardType = KeyboardType.Password,
                             errorText = confirmError,
                             enabled = !uiState.isLoading
+                        )
+
+                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_xxl)))
+
+                        RosokPrimaryButton(
+                            text = stringResource(R.string.auth_register_button),
+                            isLoading = uiState.isLoading,
+                            onClick = {
+                                focusManager.clearFocus()
+                                nameError = Validators.validateFullName(fullName)
+                                phoneError = Validators.validatePhone(noHp)
+                                addressError = Validators.validateAddress(address)
+                                rtError = Validators.validateRt(rt)
+                                passwordError = Validators.validateNewPassword(password)
+                                confirmError = Validators.validateConfirmPassword(password, confirmPassword)
+
+                                val allValid = listOf(
+                                    nameError,
+                                    phoneError,
+                                    addressError,
+                                    rtError,
+                                    passwordError,
+                                    confirmError
+                                ).all { it == null }
+
+                                if (allValid) {
+                                    viewModel.register(
+                                        fullName = Validators.normalizeFullName(fullName),
+                                        noHp = noHp.trim(),
+                                        password = password,
+                                        address = address.trim().replace(Regex("\\s+"), " "),
+                                        rt = Validators.normalizeRt(rt),
+                                        onSuccess = onRegisterSuccess
+                                    )
+                                }
+                            }
                         )
                     }
                 }
