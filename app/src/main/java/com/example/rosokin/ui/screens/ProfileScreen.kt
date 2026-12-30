@@ -19,9 +19,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,13 +40,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.rosokin.ui.components.FeedbackBanner
+import com.example.rosokin.ui.theme.DangerRed
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
 import com.example.rosokin.ui.theme.MintBentoCard
+import com.example.rosokin.ui.theme.MintBorder
 import com.example.rosokin.ui.theme.MintCanvasBg
 import com.example.rosokin.ui.theme.Slate600
 import com.example.rosokin.ui.theme.Slate900
@@ -57,7 +66,14 @@ fun ProfileScreen(
     val user = uiState.user
 
     var fullName by remember(user?.id, user?.fullName) { mutableStateOf(user?.fullName.orEmpty()) }
+    var noHp by remember(user?.id, user?.noHp) { mutableStateOf(user?.noHp.orEmpty()) }
+    var address by remember(user?.id, user?.address) { mutableStateOf(user?.address.orEmpty()) }
     var rt by remember(user?.id, user?.rt) { mutableStateOf(user?.rt.orEmpty()) }
+
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var phoneError by remember { mutableStateOf<String?>(null) }
+    var addressError by remember { mutableStateOf<String?>(null) }
+    var rtError by remember { mutableStateOf<String?>(null) }
 
     val avatarInitial = (fullName.ifBlank { user?.fullName.orEmpty() })
         .trim()
@@ -204,6 +220,113 @@ fun ProfileScreen(
                 message = msg,
                 isError = isBannerError,
                 onDismiss = { viewModel.clearMessages() }
+            )
+        }
+
+        // Kartu Form Ubah Informasi Profil
+        Surface(
+            color = Color.White,
+            shape = RoundedCornerShape(24.dp),
+            shadowElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Ubah Informasi Profil",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Slate900
+                )
+
+                ProfileBentoField(
+                    value = fullName,
+                    onValueChange = {
+                        fullName = it
+                        nameError = null
+                    },
+                    label = "Nama Lengkap",
+                    leadingIcon = Icons.Rounded.Person,
+                    errorText = nameError
+                )
+
+                ProfileBentoField(
+                    value = noHp,
+                    onValueChange = {
+                        noHp = it
+                        phoneError = null
+                    },
+                    label = "Nomor HP",
+                    leadingIcon = Icons.Rounded.Phone,
+                    errorText = phoneError
+                )
+
+                ProfileBentoField(
+                    value = address,
+                    onValueChange = {
+                        address = it
+                        addressError = null
+                    },
+                    label = "Alamat Lengkap",
+                    leadingIcon = Icons.Rounded.Home,
+                    errorText = addressError
+                )
+
+                ProfileBentoField(
+                    value = rt,
+                    onValueChange = {
+                        rt = it
+                        rtError = null
+                    },
+                    label = "Wilayah RT",
+                    leadingIcon = Icons.Rounded.LocationOn,
+                    errorText = rtError
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileBentoField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    leadingIcon: ImageVector,
+    errorText: String?
+) {
+    Column {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(label) },
+            leadingIcon = {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = EmeraldPrimary
+                )
+            },
+            singleLine = true,
+            isError = errorText != null,
+            shape = RoundedCornerShape(16.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = EmeraldPrimary,
+                unfocusedBorderColor = MintBorder,
+                focusedContainerColor = MintCanvasBg,
+                unfocusedContainerColor = MintCanvasBg,
+                focusedLabelColor = EmeraldDeep
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+        errorText?.let { err ->
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = err,
+                style = MaterialTheme.typography.bodySmall,
+                color = DangerRed
             )
         }
     }
