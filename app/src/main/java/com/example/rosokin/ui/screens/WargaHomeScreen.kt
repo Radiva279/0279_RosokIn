@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.rosokin.data.model.ScheduleDto
 import com.example.rosokin.data.model.UserDto
 import com.example.rosokin.ui.theme.EmeraldAccent
 import com.example.rosokin.ui.theme.EmeraldDeep
@@ -70,6 +71,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 private data class WeekDayItem(
     val dayShort: String,
@@ -112,6 +114,9 @@ fun WargaHomeScreen(
 
     val scheduledDates = remember(scheduleState.schedules) {
         scheduleState.schedules.mapNotNull { it.collectionDate?.trim()?.take(10) }.toSet()
+    }
+    val nearestSchedule = remember(scheduleState.schedules, userRt) {
+        pickNearestSchedule(scheduleState.schedules, userRt)
     }
 
     Column(
@@ -642,6 +647,73 @@ private fun getTimeGreeting(): String {
         in 15..17 -> "Selamat Sore,"
         else -> "Selamat Malam,"
     }
+}
+
+private fun pickNearestSchedule(schedules: List<ScheduleDto>, userRt: String): ScheduleDto? {
+    if (schedules.isEmpty()) return null
+
+    val nowMillis = System.currentTimeMillis()
+    val wibZone = TimeZone.getTimeZone("Asia/Jakarta")
+    val dateTimeParser = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).apply {
+        timeZone = wibZone
+        isLenient = false
+    }
+
+    fun parseWibMillis(dateRaw: String?, timeRaw: String?, defaultTime: String): Long? {
+        val datePart = dateRaw.orFallback("").trim().take(10)
+        if (datePart.length < 10) return null
+        val cleanTime = timeRaw.orFallback("").trim()
+        val timePart = if (cleanTime.length >= 5) cleanTime.substring(0, 5) else defaultTime
+        return try {
+            dateTimeParser.parse("$datePart $timePart")?.time
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    // Ambil hanya jadwal yang BELUM melewati jam selesai (berlangsung / akan datang)
+    // lalu urutkan dari waktu mulai paling dekat
+    val activeSchedules = schedules
+        .mapNotNull { schedule ->
+            val startMillis = parseWibMillis(schedule.collectionDate, schedule.startTime, "00:00")
+            val endMillis = parseWibMillis(schedule.collectionDate, schedule.endTime, "23:59")
+            if (startMillis != null && endMillis != null && nowMillis <= endMillis) {
+                schedule to startMillis
+            } else {
+                null
+            }
+        }
+        .sortedBy { it.second }
+        .map { it.first }
+
+    if (activeSchedules.isEmpty()) return null
+
+    if (userRt.isNotEmpty()) {
+        val rtMatch = activeSchedules.firstOrNull {
+            val rt = it.rt.orFallback("")
+            rt.equals(userRt, ignoreCase = true) || rt.contains("semua", ignoreCase = true)
+        }
+        if (rtMatch != null) return rtMatch
+    }
+    return activeSchedules.firstOrNull()
+}
+
+private fun formatIndonesianDate(rawDate: String?): String {
+    val clean = rawDate?.trim()?.take(10).orEmpty()
+    if (clean.isEmpty()) return "-"
+    return try {
+        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val date = parser.parse(clean) ?: return clean
+        val formatter = SimpleDateFormat("EEEE, dd MMM yyyy", Locale("id", "ID"))
+        formatter.format(date)
+    } catch (_: Exception) {
+        clean
+    }
+}
+
+private fun formatShortTime(rawTime: String?): String {
+    val clean = rawTime?.trim().orEmpty()
+    return if (clean.length >= 5) clean.substring(0, 5) else clean.ifEmpty { "--:--" }
 }
 
 private fun String?.orFallback(fallback: String): String =
