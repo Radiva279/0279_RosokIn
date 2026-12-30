@@ -57,19 +57,19 @@ import com.example.rosokin.R
 import com.example.rosokin.data.model.PickupDto
 import com.example.rosokin.ui.screens.AdminQueueScreen
 import com.example.rosokin.ui.screens.AdminRecapScreen
+import com.example.rosokin.ui.viewmodel.AuthViewModel
 import com.example.rosokin.ui.screens.CategoryScreen
+import com.example.rosokin.ui.viewmodel.CategoryViewModel
+import com.example.rosokin.ui.viewmodel.CollectionViewModel
 import com.example.rosokin.ui.screens.LoginScreen
 import com.example.rosokin.ui.screens.PickupFormScreen
+import com.example.rosokin.ui.viewmodel.PickupViewModel
 import com.example.rosokin.ui.screens.ProfileScreen
 import com.example.rosokin.ui.screens.RegisterScreen
 import com.example.rosokin.ui.screens.ScheduleScreen
+import com.example.rosokin.ui.viewmodel.ScheduleViewModel
 import com.example.rosokin.ui.screens.WargaHistoryScreen
 import com.example.rosokin.ui.screens.WargaHomeScreen
-import com.example.rosokin.ui.viewmodel.AuthViewModel
-import com.example.rosokin.ui.viewmodel.CategoryViewModel
-import com.example.rosokin.ui.viewmodel.CollectionViewModel
-import com.example.rosokin.ui.viewmodel.PickupViewModel
-import com.example.rosokin.ui.viewmodel.ScheduleViewModel
 
 object Routes {
     const val LOGIN = "login"
@@ -268,6 +268,7 @@ private fun WargaBentoBottomBar(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.BottomCenter
     ) {
+        // Bar putih melengkung di bagian bawah
         Surface(
             color = Color.White,
             shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
@@ -298,6 +299,7 @@ private fun WargaBentoBottomBar(
                     modifier = Modifier.weight(1f)
                 )
 
+                // Ruang untuk tombol Diamond di tengah
                 Spacer(modifier = Modifier.weight(1f))
 
                 BentoNavItem(
@@ -317,6 +319,7 @@ private fun WargaBentoBottomBar(
             }
         }
 
+        // Tombol tengah berbentuk Diamond (Belah Ketupat) menonjol ke atas
         Surface(
             onClick = onAddClick,
             shape = RoundedCornerShape(16.dp),
