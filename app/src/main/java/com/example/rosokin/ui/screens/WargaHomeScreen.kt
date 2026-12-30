@@ -31,6 +31,9 @@ import androidx.compose.material.icons.rounded.Recycling
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -602,6 +605,28 @@ private fun ContributionProgressRing(
                 text = "$completed/$total",
                 style = MaterialTheme.typography.labelSmall,
                 color = Slate600
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeBentoLoadingCard() {
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(26.dp),
+                strokeWidth = 3.dp,
+                color = EmeraldPrimary
             )
         }
     }
