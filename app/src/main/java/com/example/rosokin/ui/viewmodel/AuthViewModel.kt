@@ -37,13 +37,7 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
 
     fun login(noHp: String, password: String, onSuccess: (String) -> Unit) {
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isLoading = true,
-                    errorMessage = null,
-                    successMessage = null
-                )
-            }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
             when (val result = repository.login(noHp, password)) {
                 is ApiResult.Success -> {
                     _uiState.update {
@@ -55,11 +49,94 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
                     }
                     onSuccess(result.data.user.role)
                 }
-
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
                 }
             }
         }
+    }
+
+    fun register(
+        fullName: String,
+        noHp: String,
+        password: String,
+        address: String,
+        rt: String,
+        onSuccess: () -> Unit
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            val req = RegisterRequest(
+                fullName = fullName.trim(),
+                noHp = noHp.trim(),
+                password = password,
+                address = address.trim(),
+                rt = rt.trim()
+            )
+            when (val result = repository.register(req)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            successMessage = result.message ?: "Registrasi berhasil! Silakan login."
+                        )
+                    }
+                    onSuccess()
+                }
+                is ApiResult.Error -> {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                }
+            }
+        }
+    }
+
+    fun loadProfile() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            when (val result = repository.fetchProfile()) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isLoading = false, user = result.data) }
+                }
+                is ApiResult.Error -> {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                }
+            }
+        }
+    }
+
+    fun updateProfile(fullName: String, noHp: String, address: String, rt: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, successMessage = null) }
+            val req = UpdateProfileRequest(
+                fullName = fullName.trim(),
+                noHp = noHp.trim(),
+                address = address.trim(),
+                rt = rt.trim()
+            )
+            when (val result = repository.updateProfile(req)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            user = result.data,
+                            successMessage = result.message ?: "Profil berhasil diperbarui."
+                        )
+                    }
+                }
+                is ApiResult.Error -> {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                }
+            }
+        }
+    }
+}
+
+class AuthViewModelFactory(private val repository: AuthRepository) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(AuthViewModel::class.java)) {
+            return AuthViewModel(repository) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
     }
 }
