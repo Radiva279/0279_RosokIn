@@ -1,5 +1,8 @@
 package com.example.rosokin.ui.screens
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,33 +14,48 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Analytics
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Scale
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,6 +72,8 @@ import com.example.rosokin.ui.theme.Slate600
 import com.example.rosokin.ui.theme.Slate900
 import com.example.rosokin.ui.viewmodel.CollectionViewModel
 import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import kotlin.time.Duration.Companion.seconds
 
@@ -62,6 +82,53 @@ fun AdminRecapScreen(viewModel: CollectionViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     val summary = uiState.summary
     val itemsList = uiState.recapItems
+    val context = LocalContext.current
+
+    var pendingCsvContent by remember { mutableStateOf<String?>(null) }
+    var openedFileContent by remember { mutableStateOf<String?>(null) }
+
+    // Simpan file CSV ke penyimpanan lokal (REQ-27)
+    val saveCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        val csv = pendingCsvContent
+        if (uri != null && csv != null) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(csv.toByteArray(Charsets.UTF_8))
+                }
+                Toast.makeText(context, "Rekap CSV berhasil disimpan", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                Toast.makeText(
+                    context,
+                    "Gagal menyimpan CSV: ${e.message ?: "Error tidak diketahui"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+        pendingCsvContent = null
+    }
+
+    // Baca kembali file CSV/TXT tersimpan dari penyimpanan lokal (Pedoman File Storage)
+    val openFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val content = context.contentResolver.openInputStream(uri)
+                    ?.bufferedReader(Charsets.UTF_8)
+                    ?.use { it.readText() }
+                    .orEmpty()
+                openedFileContent = content.ifBlank { "(Berkas kosong)" }
+            } catch (e: Exception) {
+                Toast.makeText(
+                    context,
+                    "Gagal membaca berkas: ${e.message ?: "Error tidak diketahui"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.loadRecap()
@@ -153,7 +220,7 @@ fun AdminRecapScreen(viewModel: CollectionViewModel) {
                     }
                 }
             } else {
-                // Kartu Bento Ringkasan Total
+                // Kartu Bento Ringkasan Total + Aksi Simpan & Baca File Lokal
                 item {
                     Surface(
                         color = MintBentoCard,
@@ -185,6 +252,75 @@ fun AdminRecapScreen(viewModel: CollectionViewModel) {
                                     modifier = Modifier.weight(1f)
                                 )
                             }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Button(
+                                    onClick = {
+                                        viewModel.exportCsv { csvData ->
+                                            pendingCsvContent = csvData
+                                            val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+                                            saveCsvLauncher.launch("rekap_rosokin_$stamp.csv")
+                                        }
+                                    },
+                                    enabled = !uiState.isExportingCsv && itemsList.isNotEmpty(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = EmeraldPrimary,
+                                        contentColor = Color.White,
+                                        disabledContainerColor = Color.White.copy(alpha = 0.65f),
+                                        disabledContentColor = Slate600
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(46.dp)
+                                ) {
+                                    if (uiState.isExportingCsv) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp,
+                                            color = Color.White
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Proses...", fontWeight = FontWeight.Bold)
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Download,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Ekspor CSV", fontWeight = FontWeight.Bold)
+                                    }
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        openFileLauncher.launch(arrayOf("text/*", "application/*"))
+                                    },
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.55f)),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = Color.White.copy(alpha = 0.92f),
+                                        contentColor = EmeraldDeep
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(46.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.FolderOpen,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Baca Berkas", fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                 }
@@ -214,6 +350,46 @@ fun AdminRecapScreen(viewModel: CollectionViewModel) {
                 }
             }
         }
+    }
+
+    // Dialog pratinjau berkas lokal yang dibaca
+    openedFileContent?.let { content ->
+        AlertDialog(
+            onDismissRequest = { openedFileContent = null },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = Color.White,
+            title = {
+                Text(
+                    text = "Isi Berkas Rekap Lokal",
+                    fontWeight = FontWeight.Bold,
+                    color = Slate900
+                )
+            },
+            text = {
+                Surface(
+                    color = MintCanvasBg,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, MintBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 320.dp)
+                ) {
+                    Text(
+                        text = content,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        color = Slate900,
+                        modifier = Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(12.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { openedFileContent = null }) {
+                    Text("Tutup", fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                }
+            }
+        )
     }
 }
 
