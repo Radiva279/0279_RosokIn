@@ -22,12 +22,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Recycling
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -97,6 +100,7 @@ fun WargaHomeScreen(
     val menungguCount = pickupState.pickups.count { it.status.equals("Menunggu", ignoreCase = true) }
     val diprosesCount = pickupState.pickups.count { it.status.equals("Diproses", ignoreCase = true) }
     val selesaiCount = pickupState.pickups.count { it.status.equals("Selesai", ignoreCase = true) }
+    val activeTotalCount = menungguCount + diprosesCount + selesaiCount
 
     val userRt = user?.rt.orFallback("")
     val fullName = user?.fullName.orFallback("Warga")
@@ -359,6 +363,74 @@ fun WargaHomeScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // 3. BENTO PROGRESS CARD (Gaya Daily Target + Circular Progress Ring)
+        Surface(
+            color = Color.White,
+            shape = RoundedCornerShape(26.dp),
+            shadowElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Kontribusi Rosok",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Slate900
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = if (activeTotalCount == 0) {
+                            "Belum ada laporan aktif. Yuk mulai pilah rosok!"
+                        } else {
+                            "$selesaiCount dari $activeTotalCount laporan telah selesai dijemput"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate600,
+                        lineHeight = 18.sp
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Button(
+                        onClick = onCreatePickupClick,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = EmeraldPrimary,
+                            contentColor = Color.White
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Lapor Rosok",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                // Progress Ring Canvas
+                ContributionProgressRing(
+                    completed = selesaiCount,
+                    total = activeTotalCount
+                )
             }
         }
     }
