@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -41,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -59,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import com.example.rosokin.data.model.PickupDto
 import com.example.rosokin.ui.components.EmptyStateView
 import com.example.rosokin.ui.components.FeedbackBanner
+import com.example.rosokin.ui.components.ReceiptDialog
 import com.example.rosokin.ui.components.StatusBadge
 import com.example.rosokin.ui.theme.DangerRed
 import com.example.rosokin.ui.theme.EmeraldDeep
@@ -327,6 +330,54 @@ fun WargaHistoryScreen(
                 }
             }
         }
+    }
+
+    // Dialog Konfirmasi Pembatalan
+    pickupToCancel?.let { target ->
+        AlertDialog(
+            onDismissRequest = { pickupToCancel = null },
+            title = {
+                Text(
+                    text = "Batalkan Laporan?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    "Laporan penjemputan ${target.categoryName ?: "barang rosok"} (${formatShortReportId(target.id)}) akan dibatalkan."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.cancelPickup(target.id)
+                        pickupToCancel = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = DangerRed
+                    )
+                ) {
+                    Text("Ya, Batalkan", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pickupToCancel = null }) {
+                    Text("Tidak")
+                }
+            }
+        )
+    }
+
+    // Dialog Tanda Terima Digital (untuk status Selesai)
+    if (showReceiptDialog) {
+        ReceiptDialog(
+            receipt = collectionState.selectedReceipt,
+            isLoading = collectionState.isLoadingReceipt,
+            onDismiss = {
+                showReceiptDialog = false
+                collectionViewModel.clearReceipt()
+            }
+        )
     }
 }
 
