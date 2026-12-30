@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.EventBusy
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Inventory2
@@ -127,6 +128,9 @@ fun WargaHomeScreen(
     }
     val nearestSchedule = remember(scheduleState.schedules, userRt) {
         pickNearestSchedule(scheduleState.schedules, userRt)
+    }
+    val recentPickups = remember(pickupState.pickups) {
+        pickupState.pickups.take(3)
     }
 
     Column(
@@ -480,6 +484,68 @@ fun WargaHomeScreen(
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(22.dp))
+
+        // 5. SECTION: Laporan Terbaru
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Laporan Terbaru",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Slate900
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClick = onOpenHistoryClick)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = "Lihat Semua",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = EmeraldPrimary
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = EmeraldPrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        when {
+            pickupState.isLoading -> {
+                HomeBentoLoadingCard()
+            }
+
+            recentPickups.isEmpty() -> {
+                EmptyPickupBentoCard()
+            }
+
+            else -> {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    recentPickups.forEach { pickup ->
+                        RecentPickupBentoCard(
+                            pickup = pickup,
+                            onClick = onOpenHistoryClick
+                        )
+                    }
+                }
+            }
+        }
+
+        // Jarak bawah lega agar tidak mepet BottomNav Diamond
+        Spacer(modifier = Modifier.height(32.dp))
     }
 }
 
