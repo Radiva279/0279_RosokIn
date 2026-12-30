@@ -40,3 +40,9 @@ data class RefreshData(
     @SerializedName("accessToken") val accessToken: String
 )
 
+data class UpdateProfileRequest(
+    @SerializedName("full_name") val fullName: String,
+    @SerializedName("no_hp") val noHp: String,
+    @SerializedName("address") val address: String,
+    @SerializedName("rt") val rt: String
+)
