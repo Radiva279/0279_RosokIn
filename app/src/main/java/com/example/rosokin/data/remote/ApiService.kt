@@ -50,4 +50,41 @@ interface ApiService {
 
     @POST("auth/logout")
     suspend fun logout(): Response<ApiResponse<Unit>>
+
+    // === FITUR 2: KATEGORI BARANG ROSOK ===
+    @GET("categories")
+    suspend fun getCategories(
+        @Query("search") search: String? = null
+    ): Response<ApiResponse<List<CategoryDto>>>
+
+    @POST("categories")
+    suspend fun createCategory(@Body request: CategoryRequest): Response<ApiResponse<CategoryDto>>
+
+    @PUT("categories/{id}")
+    suspend fun updateCategory(
+        @Path("id") id: String,
+        @Body request: CategoryRequest
+    ): Response<ApiResponse<CategoryDto>>
+
+    @DELETE("categories/{id}")
+    suspend fun deleteCategory(@Path("id") id: String): Response<ApiResponse<Unit>>
+
+    // === FITUR 4: JADWAL KELILING RUTIN ===
+    @GET("schedules")
+    suspend fun getSchedules(
+        @Query("rt") rt: String? = null
+    ): Response<ApiResponse<List<ScheduleDto>>>
+
+    @POST("schedules")
+    suspend fun createSchedule(@Body request: ScheduleRequest): Response<ApiResponse<ScheduleDto>>
+
+    @PUT("schedules/{id}")
+    suspend fun updateSchedule(
+        @Path("id") id: String,
+        @Body request: ScheduleRequest
+    ): Response<ApiResponse<ScheduleDto>>
+
+    @DELETE("schedules/{id}")
+    suspend fun deleteSchedule(@Path("id") id: String): Response<ApiResponse<Unit>>
+
 }
