@@ -5,6 +5,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,15 +14,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AssignmentTurnedIn
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +45,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.rosokin.ui.components.EmptyStateView
+import com.example.rosokin.ui.components.FeedbackBanner
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
 import com.example.rosokin.ui.theme.MintCanvasBg
@@ -62,6 +68,22 @@ fun AdminQueueScreen(
 
     var searchQuery by remember { mutableStateOf("") }
     val statuses = listOf("Semua", "Menunggu", "Diproses", "Selesai", "Dibatalkan")
+
+    // Pencarian nama warga, catatan, alamat, atau kategori (REQ-21)
+    val filteredPickups = remember(pickupState.pickups, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) {
+            pickupState.pickups
+        } else {
+            pickupState.pickups.filter { item ->
+                item.wargaName.orEmpty().contains(q, ignoreCase = true) ||
+                        item.notes.orEmpty().contains(q, ignoreCase = true) ||
+                        item.categoryName.orEmpty().contains(q, ignoreCase = true) ||
+                        item.wargaAddress.orEmpty().contains(q, ignoreCase = true) ||
+                        item.rt.orEmpty().contains(q, ignoreCase = true)
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         pickupViewModel.loadPickups()
@@ -266,6 +288,63 @@ fun AdminQueueScreen(
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         color = if (isSelected) Color.White else Slate600,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
+                    )
+                }
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = 6.dp,
+                bottom = 36.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            pickupState.feedbackMessage?.let { msg ->
+                item {
+                    FeedbackBanner(
+                        message = msg,
+                        isError = pickupState.isFeedbackError,
+                        onDismiss = { pickupViewModel.clearFeedback() }
+                    )
+                }
+            }
+
+            collectionState.feedbackMessage?.let { msg ->
+                item {
+                    FeedbackBanner(
+                        message = msg,
+                        isError = collectionState.isFeedbackError,
+                        onDismiss = { collectionViewModel.clearFeedback() }
+                    )
+                }
+            }
+
+            if (pickupState.isLoading) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 40.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = EmeraldPrimary)
+                    }
+                }
+            } else if (filteredPickups.isEmpty()) {
+                item {
+                    val hasFilter = searchQuery.isNotBlank() || pickupState.rtFilter.isNotBlank()
+                    EmptyStateView(
+                        title = if (hasFilter) "Laporan tidak ditemukan" else "Belum ada antrean",
+                        subtitle = if (hasFilter) {
+                            "Tidak ada laporan yang cocok dengan pencarian atau filter RT saat ini."
+                        } else {
+                            "Laporan penjemputan dari warga akan muncul di sini."
+                        },
+                        icon = Icons.Rounded.AssignmentTurnedIn
                     )
                 }
             }
