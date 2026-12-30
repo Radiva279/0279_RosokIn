@@ -445,6 +445,38 @@ fun WargaHomeScreen(
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // 4. SECTION: Jadwal Keliling Terdekat
+        Text(
+            text = "Jadwal Keliling Terdekat",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = Slate900
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        when {
+            scheduleState.isLoading -> {
+                HomeBentoLoadingCard()
+            }
+
+            nearestSchedule == null -> {
+                EmptyScheduleBentoCard()
+            }
+
+            else -> {
+                val isUserRtMatch = userRt.isNotEmpty() &&
+                        (nearestSchedule.rt.orFallback("").equals(userRt, ignoreCase = true) ||
+                                nearestSchedule.rt.orFallback("").contains("semua", ignoreCase = true))
+                NearestScheduleBentoCard(
+                    schedule = nearestSchedule,
+                    isUserRtMatch = isUserRtMatch
+                )
+            }
+        }
     }
 }
 
