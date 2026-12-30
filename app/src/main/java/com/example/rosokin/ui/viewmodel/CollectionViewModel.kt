@@ -98,4 +98,62 @@ class CollectionViewModel(
             }
         }
     }
+
+    fun loadRecap(
+        rt: String? = null,
+        categoryId: String? = null,
+        startDate: String? = null,
+        endDate: String? = null
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingRecap = true) }
+            when (val res = repository.getRecap(rt, categoryId, startDate, endDate)) {
+                is CollectionResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingRecap = false,
+                            summary = res.data.summary,
+                            recapItems = res.data.data
+                        )
+                    }
+                }
+                is CollectionResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingRecap = false,
+                            feedbackMessage = res.message,
+                            isFeedbackError = true
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun exportCsv(
+        rt: String? = null,
+        categoryId: String? = null,
+        startDate: String? = null,
+        endDate: String? = null,
+        onCsvReady: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isExportingCsv = true, feedbackMessage = null) }
+            when (val res = repository.exportRecapCsv(rt, categoryId, startDate, endDate)) {
+                is CollectionResult.Success -> {
+                    _uiState.update { it.copy(isExportingCsv = false) }
+                    onCsvReady(res.data)
+                }
+                is CollectionResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isExportingCsv = false,
+                            feedbackMessage = res.message,
+                            isFeedbackError = true
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
