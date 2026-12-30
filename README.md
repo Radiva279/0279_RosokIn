@@ -19,7 +19,7 @@ Tidak ada progres (-).
 🗓️ Week 6 (30 Des 2026)
 - Manifest, App Container & Auth Session (667381b, 2f22de6, 6f2059f, 952179a, 935c5c0, 2f98d53, 5011e75): Izin jaringan/lokasi/intent peta, RosokInApp, AppContainer, dan TokenManager.
 
--Utilitas & Model Data (96bc14d, 0906ec5, 210bbc9, 00c4c78, d63cb22, 48cad7c, 2c59d9f, d66f58c, aefeced, 00bfae7, 4d83cae, 5fa9959, d635a34, cb7edb8, 37f8250, a8e9a4f, dbbd5d9): DateTimeUtils, NetworkUtils, LocationHelper, Validators, dan DTO API.
+- Utilitas & Model Data (96bc14d, 0906ec5, 210bbc9, 00c4c78, d63cb22, 48cad7c, 2c59d9f, d66f58c, aefeced, 00bfae7, 4d83cae, 5fa9959, d635a34, cb7edb8, 37f8250, a8e9a4f, dbbd5d9): DateTimeUtils, NetworkUtils, LocationHelper, Validators, dan DTO API.
 
 - Networking & Repository (8f35fa9, 67bb160, 6e47227, 26ca386, 7d1aab9, 772af83, 747d70b, e7e6eec, cf69302, 8d0a9e6, 04fbca8, 96e7ed8, 3b131ee, 0ad315d, d97b4ef, 04e9585, 32ff779, 6cb25b1): ApiService, AuthInterceptor, RetrofitClient, TokenAuthenticator, dan repository auth, kategori, koleksi/rekap, pickup, serta jadwal.
 
