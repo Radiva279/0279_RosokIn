@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -730,6 +731,91 @@ fun PickupFormScreen(
                             color = DangerRed
                         )
                     }
+                }
+            }
+
+            // TOMBOL KIRIM UTAMA
+            Button(
+                enabled = !uiState.isSubmitting,
+                onClick = {
+                    val catErr = if (selectedCategoryIds.isEmpty()) {
+                        "Pilih minimal 1 kategori barang rosok."
+                    } else {
+                        null
+                    }
+                    val reqDateErr = if (pickupOption == OPTION_OTHER_DAY && requestedDate.isBlank()) {
+                        "Pilih tanggal pengajuan penjemputan terlebih dahulu."
+                    } else {
+                        null
+                    }
+                    val locErr = if (latitude == null || longitude == null) {
+                        "Kunci titik koordinat GPS terlebih dahulu."
+                    } else {
+                        null
+                    }
+                    val noteErr = when {
+                        notes.isBlank() -> "Catatan / patokan alamat wajib diisi."
+                        notes.length > 250 -> "Catatan maksimal 250 karakter."
+                        else -> null
+                    }
+
+                    categoryError = catErr
+                    requestedDateError = reqDateErr
+                    gpsError = locErr
+                    notesError = noteErr
+
+                    if (catErr == null && reqDateErr == null && locErr == null && noteErr == null) {
+                        val cleanNotes = notes.trim()
+                        val finalNotes = if (
+                            pickupOption == OPTION_OTHER_DAY &&
+                            requestedDate.isNotBlank() &&
+                            !cleanNotes.startsWith("[Pengajuan Tanggal:")
+                        ) {
+                            "[Pengajuan Tanggal: ${formatRequestedDate(requestedDate)}] $cleanNotes"
+                        } else {
+                            cleanNotes
+                        }
+
+                        viewModel.submitPickups(
+                            editingId = initialPickup?.id,
+                            categoryIds = selectedCategoryIds.toList(),
+                            locationType = locationType,
+                            pickupOption = pickupOption,
+                            latitude = latitude!!,
+                            longitude = longitude!!,
+                            notes = finalNotes,
+                            onSuccess = onSuccess
+                        )
+                    }
+                },
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = EmeraldPrimary,
+                    contentColor = Color.White
+                ),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+            ) {
+                if (uiState.isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.5.dp,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text("Mengirim Laporan...", fontWeight = FontWeight.Bold)
+                } else {
+                    Text(
+                        text = when {
+                            isEditMode -> "Simpan Perubahan Laporan"
+                            selectedCategoryIds.size > 1 -> "Kirim ${selectedCategoryIds.size} Laporan"
+                            else -> "Kirim Laporan Penjemputan"
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
