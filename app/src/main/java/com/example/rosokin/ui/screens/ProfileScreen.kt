@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +25,9 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -49,11 +53,13 @@ import com.example.rosokin.ui.theme.DangerRed
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
 import com.example.rosokin.ui.theme.MintBentoCard
+import com.example.rosokin.ui.theme.MintBentoSoft
 import com.example.rosokin.ui.theme.MintBorder
 import com.example.rosokin.ui.theme.MintCanvasBg
 import com.example.rosokin.ui.theme.Slate600
 import com.example.rosokin.ui.theme.Slate900
 import com.example.rosokin.ui.viewmodel.AuthViewModel
+import com.example.rosokin.utils.Validators
 import kotlinx.coroutines.delay
 
 @Composable
@@ -74,6 +80,13 @@ fun ProfileScreen(
     var phoneError by remember { mutableStateOf<String?>(null) }
     var addressError by remember { mutableStateOf<String?>(null) }
     var rtError by remember { mutableStateOf<String?>(null) }
+
+    val hasChanges = remember(fullName, noHp, address, rt, user) {
+        fullName.trim() != user?.fullName.orEmpty().trim() ||
+                noHp.trim() != user?.noHp.orEmpty().trim() ||
+                address.trim() != user?.address.orEmpty().trim() ||
+                rt.trim() != user?.rt.orEmpty().trim()
+    }
 
     val avatarInitial = (fullName.ifBlank { user?.fullName.orEmpty() })
         .trim()
@@ -284,6 +297,57 @@ fun ProfileScreen(
                     leadingIcon = Icons.Rounded.LocationOn,
                     errorText = rtError
                 )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Button(
+                    onClick = {
+                        val nErr = Validators.validateFullName(fullName)
+                        val pErr = Validators.validatePhone(noHp)
+                        val aErr = Validators.validateAddress(address)
+                        val rErr = Validators.validateRt(rt)
+
+                        nameError = nErr
+                        phoneError = pErr
+                        addressError = aErr
+                        rtError = rErr
+
+                        if (nErr == null && pErr == null && aErr == null && rErr == null) {
+                            viewModel.updateProfile(
+                                fullName = fullName.trim(),
+                                noHp = noHp.trim(),
+                                address = address.trim(),
+                                rt = rt.trim()
+                            )
+                        }
+                    },
+                    enabled = !uiState.isLoading && hasChanges,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = EmeraldPrimary,
+                        contentColor = Color.White,
+                        disabledContainerColor = MintBentoSoft,
+                        disabledContentColor = Slate600
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                ) {
+                    if (uiState.isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.5.dp,
+                            color = Color.White
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Menyimpan...", fontWeight = FontWeight.Bold)
+                    } else {
+                        Text(
+                            text = if (hasChanges) "Simpan Perubahan" else "Tidak Ada Perubahan",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
         }
     }
