@@ -404,6 +404,40 @@ fun ScheduleScreen(
             }
         )
     }
+
+    // Dialog Konfirmasi Hapus Jadwal (Admin)
+    scheduleToDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { scheduleToDelete = null },
+            title = {
+                Text(
+                    text = "Hapus Jadwal?",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    "Jadwal keliling untuk ${target.rt} pada ${formatScheduleDate(target.collectionDate)} akan dihapus."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteSchedule(target.id)
+                        scheduleToDelete = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = DangerRed)
+                ) {
+                    Text("Ya, Hapus", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { scheduleToDelete = null }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
 }
 
 @Composable
