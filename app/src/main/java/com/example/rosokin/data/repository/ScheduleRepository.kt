@@ -40,4 +40,36 @@ class ScheduleRepository(private val apiService: ApiService) {
             ApiResult.Error(e.localizedMessage ?: "Gagal membuat jadwal keliling.")
         }
     }
+
+    suspend fun updateSchedule(id: String, request: ScheduleRequest): ApiResult<ScheduleDto> {
+        return try {
+            val response = apiService.updateSchedule(id, request)
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true && body.data != null) {
+                ApiResult.Success(body.data, body.message ?: "Jadwal keliling berhasil diperbarui.")
+            } else {
+                ApiResult.Error(response.extractErrorMessage("Gagal memperbarui jadwal."), response.code())
+            }
+        } catch (e: IOException) {
+            ApiResult.Error("Tidak dapat terhubung ke server.")
+        } catch (e: Exception) {
+            ApiResult.Error(e.localizedMessage ?: "Gagal memperbarui jadwal.")
+        }
+    }
+
+    suspend fun deleteSchedule(id: String): ApiResult<Unit> {
+        return try {
+            val response = apiService.deleteSchedule(id)
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true) {
+                ApiResult.Success(Unit, body.message ?: "Jadwal keliling berhasil dihapus.")
+            } else {
+                ApiResult.Error(response.extractErrorMessage("Gagal menghapus jadwal."), response.code())
+            }
+        } catch (e: IOException) {
+            ApiResult.Error("Tidak dapat terhubung ke server.")
+        } catch (e: Exception) {
+            ApiResult.Error(e.localizedMessage ?: "Gagal menghapus jadwal.")
+        }
+    }
 }
