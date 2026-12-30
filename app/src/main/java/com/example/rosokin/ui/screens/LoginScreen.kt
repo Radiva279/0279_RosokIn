@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.rosokin.R
 import com.example.rosokin.ui.components.FeedbackBanner
+import com.example.rosokin.ui.components.RosokPrimaryButton
 import com.example.rosokin.ui.components.RosokTextField
 import com.example.rosokin.ui.theme.EmeraldAccent
 import com.example.rosokin.ui.theme.EmeraldDeep
@@ -61,6 +63,7 @@ fun LoginScreen(
     onNavigateToRegister: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val focusManager = LocalFocusManager.current
 
     var noHp by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -227,6 +230,21 @@ fun LoginScreen(
                             keyboardType = KeyboardType.Password,
                             errorText = passwordError,
                             enabled = !uiState.isLoading
+                        )
+
+                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_xxl)))
+
+                        RosokPrimaryButton(
+                            text = stringResource(R.string.auth_login_button),
+                            isLoading = uiState.isLoading,
+                            onClick = {
+                                focusManager.clearFocus()
+                                phoneError = Validators.validatePhone(noHp)
+                                passwordError = Validators.validateLoginPassword(password)
+                                if (phoneError == null && passwordError == null) {
+                                    viewModel.login(noHp, password, onLoginSuccess)
+                                }
+                            }
                         )
                     }
                 }
