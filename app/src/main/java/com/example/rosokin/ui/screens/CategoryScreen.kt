@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,13 +13,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.rosokin.ui.components.EmptyStateView
+import com.example.rosokin.ui.components.FeedbackBanner
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
 import com.example.rosokin.ui.theme.MintCanvasBg
@@ -178,6 +184,56 @@ fun CategoryScreen(viewModel: CategoryViewModel) {
                                 modifier = Modifier.size(18.dp)
                             )
                         }
+                    }
+                }
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = 8.dp,
+                    bottom = 96.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                uiState.feedbackMessage?.let { msg ->
+                    item {
+                        FeedbackBanner(
+                            message = msg,
+                            isError = uiState.isFeedbackError,
+                            onDismiss = { viewModel.clearFeedback() }
+                        )
+                    }
+                }
+
+                if (uiState.isLoading) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 40.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = EmeraldPrimary)
+                        }
+                    }
+                } else if (filteredCategories.isEmpty()) {
+                    item {
+                        EmptyStateView(
+                            title = if (searchQuery.isNotBlank()) {
+                                "Kategori tidak ditemukan"
+                            } else {
+                                "Belum ada kategori"
+                            },
+                            subtitle = if (searchQuery.isNotBlank()) {
+                                "Tidak ada kategori yang cocok dengan kata kunci \"${searchQuery.trim()}\"."
+                            } else {
+                                "Tekan tombol Tambah di kanan bawah untuk menambah kategori rosok."
+                            },
+                            icon = Icons.Rounded.Category
+                        )
                     }
                 }
             }
