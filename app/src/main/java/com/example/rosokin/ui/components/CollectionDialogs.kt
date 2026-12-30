@@ -252,6 +252,166 @@ fun RecordCollectionDialog(
     }
 }
 
+@Composable
+fun ReceiptDialog(
+    receipt: ReceiptDto?,
+    isLoading: Boolean,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    var pendingReceiptText by remember { mutableStateOf<String?>(null) }
+
+    // Simpan Bukti Tanda Terima ke Penyimpanan Lokal (REQ-27)
+    val saveReceiptLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        val content = pendingReceiptText
+        if (uri != null && content != null) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(content.toByteArray(Charsets.UTF_8))
+                }
+                Toast.makeText(
+                    context,
+                    "Bukti tanda terima berhasil disimpan",
+                    Toast.LENGTH_SHORT
+                ).show()
+            } catch (e: Exception) {
+                Toast.makeText(
+                    context,
+                    "Gagal menyimpan bukti: ${e.message ?: "Error tidak diketahui"}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+        pendingReceiptText = null
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        containerColor = Color.White,
+        icon = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
+                contentDescription = null,
+                tint = EmeraldDeep,
+                modifier = Modifier.size(32.dp)
+            )
+        },
+        title = {
+            Text(
+                text = "Tanda Terima Digital",
+                fontWeight = FontWeight.Bold,
+                color = Slate900
+            )
+        },
+        text = {
+            if (isLoading) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 20.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = EmeraldPrimary
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text("Memuat tanda terima…")
+                }
+            } else if (receipt != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        color = StatusSelesaiBg,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                tint = StatusSelesaiText,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Penjemputan Selesai & Tercatat",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = StatusSelesaiText
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                    ReceiptRow("Nama Warga", receipt.wargaName)
+                    ReceiptRow("Wilayah", receipt.rt ?: "-")
+                    ReceiptRow("Kategori", "${receipt.categoryName} (${receipt.categoryUnit})")
+                    ReceiptRow("Berat Tercatat", "${receipt.weightKg} kg")
+                    ReceiptRow("Jumlah Karung", "${receipt.sackCount} karung")
+                    ReceiptRow("Petugas", receipt.adminName)
+                    ReceiptRow("Waktu", DateTimeUtils.formatToWib(receipt.collectedAt))
+
+                    if (!receipt.collectionNotes.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Catatan Petugas: ${receipt.collectionNotes}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = "Data tanda terima tidak ditemukan.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        },
+        confirmButton = {
+            if (!isLoading && receipt != null) {
+                Button(
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = EmeraldPrimary,
+                        contentColor = Color.White
+                    ),
+                    onClick = {
+                        pendingReceiptText = buildReceiptText(receipt)
+                        val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+                        saveReceiptLauncher.launch("tanda_terima_rosokin_$stamp.txt")
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Unduh Bukti", fontWeight = FontWeight.Bold)
+                }
+            } else {
+                TextButton(onClick = onDismiss) {
+                    Text("Tutup", fontWeight = FontWeight.Bold, color = EmeraldPrimary)
+                }
+            }
+        },
+        dismissButton = {
+            if (!isLoading && receipt != null) {
+                TextButton(onClick = onDismiss) {
+                    Text("Tutup", fontWeight = FontWeight.SemiBold, color = Slate600)
+                }
+            }
+        }
+    )
+}
 
 @Composable
 private fun ReceiptRow(label: String, value: String) {
@@ -271,5 +431,31 @@ private fun ReceiptRow(label: String, value: String) {
             fontWeight = FontWeight.Bold,
             color = Slate900
         )
+    }
+}
+
+private fun buildReceiptText(receipt: ReceiptDto): String {
+    val formattedTime = DateTimeUtils.formatToWib(receipt.collectedAt)
+    val notesLine = if (!receipt.collectionNotes.isNullOrBlank()) {
+        "Catatan Petugas : ${receipt.collectionNotes}\n"
+    } else {
+        ""
+    }
+    return buildString {
+        appendLine("========================================")
+        appendLine("      TANDA TERIMA DIGITAL ROSOKIN      ")
+        appendLine("          FKPP Segoro Potorono          ")
+        appendLine("========================================")
+        appendLine("Status          : Selesai & Tercatat")
+        appendLine("Nama Warga      : ${receipt.wargaName}")
+        appendLine("Wilayah         : ${receipt.rt ?: "-"}")
+        appendLine("Kategori Barang : ${receipt.categoryName} (${receipt.categoryUnit})")
+        appendLine("Berat Tercatat  : ${receipt.weightKg} kg")
+        appendLine("Jumlah Karung   : ${receipt.sackCount} karung")
+        appendLine("Petugas         : ${receipt.adminName}")
+        appendLine("Waktu           : $formattedTime")
+        append(notesLine)
+        appendLine("========================================")
+        appendLine("Terima kasih atas hibah sukarela Anda.")
     }
 }
