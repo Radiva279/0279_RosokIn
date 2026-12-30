@@ -2,8 +2,10 @@ package com.example.rosokin.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -58,6 +61,7 @@ import com.example.rosokin.ui.components.RosokTextField
 import com.example.rosokin.ui.theme.EmeraldAccent
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
+import com.example.rosokin.ui.theme.MintBentoSoft
 import com.example.rosokin.ui.theme.MintBorder
 import com.example.rosokin.ui.viewmodel.AuthViewModel
 import com.example.rosokin.utils.Validators
@@ -349,6 +353,39 @@ fun RegisterScreen(
                                 }
                             }
                         )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Surface(
+                    color = MintBentoSoft,
+                    shape = RoundedCornerShape(dimensionResource(R.dimen.radius_lg)),
+                    border = BorderStroke(1.dp, MintBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Sudah punya akun?",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        TextButton(
+                            enabled = !uiState.isLoading,
+                            onClick = onNavigateBack
+                        ) {
+                            Text(
+                                text = "Masuk di sini",
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }
