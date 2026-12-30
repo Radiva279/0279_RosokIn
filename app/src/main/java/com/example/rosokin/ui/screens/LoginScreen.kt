@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Recycling
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -29,6 +31,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,14 +42,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.rosokin.R
 import com.example.rosokin.ui.components.FeedbackBanner
+import com.example.rosokin.ui.components.RosokTextField
 import com.example.rosokin.ui.theme.EmeraldAccent
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
 import com.example.rosokin.ui.theme.MintBorder
 import com.example.rosokin.ui.viewmodel.AuthViewModel
+import com.example.rosokin.utils.Validators
 
 @Composable
 fun LoginScreen(
@@ -53,6 +61,11 @@ fun LoginScreen(
     onNavigateToRegister: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+
+    var noHp by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var phoneError by remember { mutableStateOf<String?>(null) }
+    var passwordError by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
         onDispose { viewModel.clearMessages() }
@@ -184,6 +197,37 @@ fun LoginScreen(
                             )
                             Spacer(modifier = Modifier.height(14.dp))
                         }
+
+                        RosokTextField(
+                            value = noHp,
+                            onValueChange = {
+                                noHp = it.filter { ch -> ch.isDigit() }.take(14)
+                                phoneError = Validators.validatePhone(noHp)
+                            },
+                            label = stringResource(R.string.label_phone),
+                            placeholder = stringResource(R.string.hint_phone),
+                            leadingIcon = Icons.Rounded.Phone,
+                            keyboardType = KeyboardType.Phone,
+                            errorText = phoneError,
+                            enabled = !uiState.isLoading
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        RosokTextField(
+                            value = password,
+                            onValueChange = {
+                                password = it
+                                passwordError = Validators.validateLoginPassword(password)
+                            },
+                            label = stringResource(R.string.label_password),
+                            placeholder = stringResource(R.string.hint_password),
+                            leadingIcon = Icons.Rounded.Lock,
+                            isPassword = true,
+                            keyboardType = KeyboardType.Password,
+                            errorText = passwordError,
+                            enabled = !uiState.isLoading
+                        )
                     }
                 }
             }
