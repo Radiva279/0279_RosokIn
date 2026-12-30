@@ -1,5 +1,6 @@
 package com.example.rosokin.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Recycling
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -36,9 +39,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.rosokin.R
+import com.example.rosokin.ui.components.FeedbackBanner
 import com.example.rosokin.ui.theme.EmeraldAccent
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
+import com.example.rosokin.ui.theme.MintBorder
 import com.example.rosokin.ui.viewmodel.AuthViewModel
 
 @Composable
@@ -76,7 +81,6 @@ fun LoginScreen(
                         )
                     )
             ) {
-                // Aksen lingkaran dekoratif lembut di kanan atas
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -133,6 +137,54 @@ fun LoginScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.9f)
                     )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = (-28).dp)
+                    .padding(horizontal = dimensionResource(R.dimen.spacing_xl))
+            ) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(dimensionResource(R.dimen.radius_xl)),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MintBorder),
+                    elevation = CardDefaults.cardElevation(
+                        defaultElevation = dimensionResource(R.dimen.elevation_card)
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(dimensionResource(R.dimen.spacing_xxl))) {
+                        Text(
+                            text = stringResource(R.string.auth_login_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = stringResource(R.string.auth_login_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp, bottom = 20.dp)
+                        )
+
+                        uiState.errorMessage?.let {
+                            FeedbackBanner(
+                                message = it,
+                                isError = true,
+                                onDismiss = { viewModel.clearMessages() }
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                        }
+                        uiState.successMessage?.let {
+                            FeedbackBanner(
+                                message = it,
+                                isError = false,
+                                onDismiss = { viewModel.clearMessages() }
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                        }
+                    }
                 }
             }
         }
