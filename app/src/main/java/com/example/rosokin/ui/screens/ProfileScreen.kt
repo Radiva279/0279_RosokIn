@@ -5,32 +5,47 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.rosokin.ui.components.FeedbackBanner
 import com.example.rosokin.ui.theme.EmeraldDeep
+import com.example.rosokin.ui.theme.EmeraldPrimary
+import com.example.rosokin.ui.theme.MintBentoCard
 import com.example.rosokin.ui.theme.MintCanvasBg
 import com.example.rosokin.ui.theme.Slate600
 import com.example.rosokin.ui.theme.Slate900
 import com.example.rosokin.ui.viewmodel.AuthViewModel
+import kotlinx.coroutines.delay
 
 @Composable
 fun ProfileScreen(
@@ -38,6 +53,35 @@ fun ProfileScreen(
     onNavigateBack: (() -> Unit)? = null,
     onLoggedOut: () -> Unit
 ) {
+    val uiState by viewModel.uiState.collectAsState()
+    val user = uiState.user
+
+    var fullName by remember(user?.id, user?.fullName) { mutableStateOf(user?.fullName.orEmpty()) }
+    var rt by remember(user?.id, user?.rt) { mutableStateOf(user?.rt.orEmpty()) }
+
+    val avatarInitial = (fullName.ifBlank { user?.fullName.orEmpty() })
+        .trim()
+        .firstOrNull()
+        ?.uppercaseChar()
+        ?.toString()
+        ?: "W"
+
+    val roleBadgeText = when {
+        user?.role.equals("ADMIN_PEMUDA", ignoreCase = true) -> "Admin FKPP Segoro"
+        rt.isNotBlank() -> "Warga • ${rt.trim()}"
+        else -> "Warga Potorono"
+    }
+
+    val bannerMessage = uiState.errorMessage ?: uiState.successMessage
+    val isBannerError = uiState.errorMessage != null
+
+    LaunchedEffect(bannerMessage) {
+        if (bannerMessage != null) {
+            delay(4000)
+            viewModel.clearMessages()
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -87,6 +131,80 @@ fun ProfileScreen(
                     color = Slate600
                 )
             }
+        }
+
+        // Kartu Identitas Bento (Avatar + Nama + Badge)
+        Surface(
+            color = MintBentoCard,
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White,
+                    shadowElevation = 3.dp,
+                    modifier = Modifier.size(64.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = avatarInitial,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = EmeraldDeep
+                        )
+                    }
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = fullName.ifBlank { "Warga RosokIn" },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Slate900,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        color = Color.White.copy(alpha = 0.85f),
+                        shape = CircleShape
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.VerifiedUser,
+                                contentDescription = null,
+                                tint = EmeraldPrimary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = roleBadgeText,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = EmeraldDeep
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        bannerMessage?.let { msg ->
+            FeedbackBanner(
+                message = msg,
+                isError = isBannerError,
+                onDismiss = { viewModel.clearMessages() }
+            )
         }
     }
 }
