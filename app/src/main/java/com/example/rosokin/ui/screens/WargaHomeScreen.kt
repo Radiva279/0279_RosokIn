@@ -258,6 +258,58 @@ fun WargaHomeScreen(
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        // 2. BENTO CARD UTAMA: Kalender 7 Hari + 3 Mini Stat Card
+        Surface(
+            color = MintBentoCard,
+            shape = RoundedCornerShape(26.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = todayDisplay,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Slate900
+                    )
+                    Surface(
+                        color = Color.White.copy(alpha = 0.7f),
+                        shape = CircleShape
+                    ) {
+                        Text(
+                            text = "Minggu Ini",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = EmeraldDeep,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Strip Tanggal 7 Hari
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    weekDays.forEach { day ->
+                        val hasSchedule = day.isoDate in scheduledDates
+                        WeekDayPill(
+                            item = day,
+                            hasSchedule = hasSchedule
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
