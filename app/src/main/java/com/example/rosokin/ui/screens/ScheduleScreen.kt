@@ -1,5 +1,6 @@
 package com.example.rosokin.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,15 +23,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EventNote
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,14 +52,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.rosokin.data.model.ScheduleDto
 import com.example.rosokin.ui.components.EmptyStateView
 import com.example.rosokin.ui.components.FeedbackBanner
+import com.example.rosokin.ui.theme.DangerRed
 import com.example.rosokin.ui.theme.EmeraldDeep
 import com.example.rosokin.ui.theme.EmeraldPrimary
 import com.example.rosokin.ui.theme.MintBentoCard
 import com.example.rosokin.ui.theme.MintBentoSoft
+import com.example.rosokin.ui.theme.MintBorder
 import com.example.rosokin.ui.theme.MintCanvasBg
 import com.example.rosokin.ui.theme.Slate600
 import com.example.rosokin.ui.theme.Slate900
@@ -402,6 +411,122 @@ private fun ScheduleBentoCard(
                             color = statusTextColor,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
                         )
+                    }
+                }
+            }
+
+            if (!schedule.notes.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Surface(
+                    color = MintCanvasBg,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, MintBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = schedule.notes,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Slate600,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
+                }
+            }
+
+            if (!schedule.adminName.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PersonOutline,
+                        contentDescription = null,
+                        tint = Slate600,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = "Dijadwalkan oleh: ${schedule.adminName}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Slate600,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (isAdmin) {
+                Spacer(modifier = Modifier.height(12.dp))
+                if (isFinished) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Jadwal telah selesai & tidak dapat diubah",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Slate600,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        OutlinedButton(
+                            onClick = onDeleteClick,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.6f)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = DangerRed
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteOutline,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Hapus", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onEditClick,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, MintBorder),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = MintCanvasBg,
+                                contentColor = EmeraldDeep
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Ubah", fontWeight = FontWeight.SemiBold)
+                        }
+
+                        OutlinedButton(
+                            onClick = onDeleteClick,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.6f)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = DangerRed
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteOutline,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Hapus", fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
