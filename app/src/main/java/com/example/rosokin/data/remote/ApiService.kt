@@ -87,4 +87,29 @@ interface ApiService {
     @DELETE("schedules/{id}")
     suspend fun deleteSchedule(@Path("id") id: String): Response<ApiResponse<Unit>>
 
+    // === FITUR 3 & 5: PELAPORAN & ANTREAN PENJEMPUTAN ===
+    @GET("pickups")
+    suspend fun getPickups(
+        @Query("status") status: String? = null,
+        @Query("rt") rt: String? = null,
+        @Query("search") search: String? = null
+    ): Response<ApiResponse<List<PickupDto>>>
+
+    @GET("pickups/{id}")
+    suspend fun getPickupDetail(@Path("id") id: String): Response<ApiResponse<PickupDto>>
+
+    @POST("pickups")
+    suspend fun createPickup(@Body request: PickupRequest): Response<ApiResponse<PickupDto>>
+
+    @PUT("pickups/{id}")
+    suspend fun updatePickup(
+        @Path("id") id: String,
+        @Body request: PickupRequest
+    ): Response<ApiResponse<PickupDto>>
+
+    @PATCH("pickups/{id}/cancel")
+    suspend fun cancelPickup(@Path("id") id: String): Response<ApiResponse<PickupDto>>
+
+    @PATCH("pickups/{id}/process")
+    suspend fun processPickup(@Path("id") id: String): Response<ApiResponse<PickupDto>>
 }
