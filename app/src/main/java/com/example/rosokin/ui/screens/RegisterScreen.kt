@@ -19,10 +19,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,9 +69,13 @@ fun RegisterScreen(
 
     var fullName by remember { mutableStateOf("") }
     var noHp by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    var rt by remember { mutableStateOf("") }
 
     var nameError by remember { mutableStateOf<String?>(null) }
     var phoneError by remember { mutableStateOf<String?>(null) }
+    var addressError by remember { mutableStateOf<String?>(null) }
+    var rtError by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
         onDispose { viewModel.clearMessages() }
@@ -219,6 +226,42 @@ fun RegisterScreen(
                             leadingIcon = Icons.Rounded.Phone,
                             keyboardType = KeyboardType.Phone,
                             errorText = phoneError,
+                            enabled = !uiState.isLoading
+                        )
+
+                        HorizontalDivider(
+                            color = MintBorder.copy(alpha = 0.7f),
+                            modifier = Modifier.padding(vertical = 18.dp)
+                        )
+
+                        RegisterSectionHeader(title = "2. Alamat Domisili")
+
+                        RosokTextField(
+                            value = address,
+                            onValueChange = {
+                                address = it.take(200)
+                                addressError = Validators.validateAddress(address)
+                            },
+                            label = stringResource(R.string.label_address),
+                            placeholder = stringResource(R.string.hint_address),
+                            leadingIcon = Icons.Rounded.Home,
+                            singleLine = false,
+                            maxLines = 3,
+                            errorText = addressError,
+                            enabled = !uiState.isLoading
+                        )
+                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_md)))
+
+                        RosokTextField(
+                            value = rt,
+                            onValueChange = {
+                                rt = it.take(6)
+                                rtError = Validators.validateRt(rt)
+                            },
+                            label = stringResource(R.string.label_rt),
+                            placeholder = stringResource(R.string.hint_rt),
+                            leadingIcon = Icons.Rounded.LocationOn,
+                            errorText = rtError,
                             enabled = !uiState.isLoading
                         )
                     }
