@@ -112,4 +112,32 @@ interface ApiService {
 
     @PATCH("pickups/{id}/process")
     suspend fun processPickup(@Path("id") id: String): Response<ApiResponse<PickupDto>>
+
+    // --- COLLECTIONS (TAHAP 4) ---
+    @POST("collections")
+    suspend fun createCollection(
+        @Body request: CreateCollectionRequest
+    ): Response<CollectionResponse>
+
+    @GET("collections/receipt/{pickupId}")
+    suspend fun getReceiptByPickupId(
+        @Path("pickupId") pickupId: String
+    ): Response<ReceiptResponse>
+
+    @GET("collections/recap")
+    suspend fun getCollectionRecap(
+        @Query("rt") rt: String? = null,
+        @Query("category_id") categoryId: String? = null,
+        @Query("start_date") startDate: String? = null,
+        @Query("end_date") endDate: String? = null
+    ): Response<RecapResponse>
+
+    @GET("collections/recap")
+    suspend fun exportCollectionRecapCsv(
+        @Query("rt") rt: String? = null,
+        @Query("category_id") categoryId: String? = null,
+        @Query("start_date") startDate: String? = null,
+        @Query("end_date") endDate: String? = null,
+        @Query("format") format: String = "csv"
+    ): Response<ResponseBody>
 }
