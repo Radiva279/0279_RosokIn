@@ -1,7 +1,11 @@
 package com.example.rosokin.ui.screens
 
+import android.Manifest
 import android.app.DatePickerDialog
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,6 +45,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.example.rosokin.data.model.PickupDto
 import com.example.rosokin.ui.components.FeedbackBanner
 import com.example.rosokin.ui.theme.DangerRed
@@ -59,7 +65,10 @@ import com.example.rosokin.ui.theme.MintCanvasBg
 import com.example.rosokin.ui.theme.Slate600
 import com.example.rosokin.ui.theme.Slate900
 import com.example.rosokin.ui.viewmodel.PickupViewModel
+import com.example.rosokin.utils.LocationHelper
+import com.example.rosokin.utils.LocationResult
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -76,6 +85,7 @@ fun PickupFormScreen(
     onSuccess: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsState()
 
     val isEditMode = initialPickup != null
@@ -98,9 +108,13 @@ fun PickupFormScreen(
         )
     }
     var requestedDate by remember(initialPickup?.id) { mutableStateOf("") }
+    var latitude by remember(initialPickup?.id) { mutableStateOf(initialPickup?.latitude) }
+    var longitude by remember(initialPickup?.id) { mutableStateOf(initialPickup?.longitude) }
 
+    var isFetchingGps by remember { mutableStateOf(false) }
     var categoryError by remember { mutableStateOf<String?>(null) }
     var requestedDateError by remember { mutableStateOf<String?>(null) }
+    var gpsError by remember { mutableStateOf<String?>(null) }
 
     val openRequestedDatePicker = {
         val tomorrow = Calendar.getInstance().apply {
@@ -146,6 +160,58 @@ fun PickupFormScreen(
             if (uiState.isFeedbackError) {
                 viewModel.clearFeedback()
             }
+        }
+    }
+
+    val fetchGpsCoordinate: () -> Unit = {
+        scope.launch {
+            isFetchingGps = true
+            gpsError = null
+            when (val res = LocationHelper.getCurrentCoordinate(context)) {
+                is LocationResult.Success -> {
+                    latitude = res.coordinate.latitude
+                    longitude = res.coordinate.longitude
+                    gpsError = null
+                }
+                is LocationResult.Error -> {
+                    gpsError = res.message
+                }
+            }
+            isFetchingGps = false
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            fetchGpsCoordinate()
+        } else {
+            gpsError = "Izin lokasi ditolak. Izinkan akses GPS agar petugas dapat menemukan lokasi Anda."
+        }
+    }
+
+    val requestGpsLock = {
+        val fineGranted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (fineGranted || coarseGranted) {
+            fetchGpsCoordinate()
+        } else {
+            permissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
         }
     }
 
