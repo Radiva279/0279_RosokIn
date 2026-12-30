@@ -21,20 +21,26 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -266,6 +272,49 @@ fun CategoryScreen(viewModel: CategoryViewModel) {
                 }
             }
         }
+
+        // FAB Tambah Kategori di Kanan Bawah
+        ExtendedFloatingActionButton(
+            onClick = {
+                editingCategory = null
+                showFormDialog = true
+            },
+            containerColor = EmeraldPrimary,
+            contentColor = Color.White,
+            shape = RoundedCornerShape(18.dp),
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = "Tambah Kategori"
+                )
+            },
+            text = {
+                Text(
+                    text = "Tambah",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = 20.dp)
+        )
+    }
+
+    if (showFormDialog) {
+        CategoryFormDialog(
+            initialCategory = editingCategory,
+            isSubmitting = uiState.isSubmitting,
+            onDismiss = {
+                showFormDialog = false
+                editingCategory = null
+            },
+            onSave = { name, unit, description ->
+                viewModel.saveCategory(editingCategory?.id, name, unit, description) {
+                    showFormDialog = false
+                    editingCategory = null
+                }
+            }
+        )
     }
 }
 
@@ -380,4 +429,94 @@ private fun CategoryBentoCard(
             }
         }
     }
+}
+
+@Composable
+private fun CategoryFormDialog(
+    initialCategory: CategoryDto?,
+    isSubmitting: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (name: String, unit: String, description: String) -> Unit
+) {
+    var name by remember(initialCategory?.id) { mutableStateOf(initialCategory?.name.orEmpty()) }
+    var unit by remember(initialCategory?.id) {
+        mutableStateOf(initialCategory?.unit.orEmpty().ifBlank { "kg" })
+    }
+    var description by remember(initialCategory?.id) {
+        mutableStateOf(initialCategory?.description.orEmpty())
+    }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = { if (!isSubmitting) onDismiss() },
+        shape = RoundedCornerShape(24.dp),
+        containerColor = Color.White,
+        title = {
+            Text(
+                text = if (initialCategory == null) "Tambah Kategori" else "Ubah Kategori",
+                fontWeight = FontWeight.Bold,
+                color = Slate900
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        errorText = null
+                    },
+                    label = { Text("Nama Kategori") },
+                    placeholder = { Text("Contoh: Kardus, Botol Plastik") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = unit,
+                    onValueChange = {
+                        unit = it
+                        errorText = null
+                    },
+                    label = { Text("Satuan") },
+                    placeholder = { Text("Contoh: kg, karung, pcs") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text("Deskripsi (Opsional)") },
+                    maxLines = 3,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                errorText?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = DangerRed)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !isSubmitting,
+                onClick = {
+                    when {
+                        name.isBlank() -> errorText = "Nama kategori wajib diisi."
+                        unit.isBlank() -> errorText = "Satuan wajib diisi."
+                        else -> onSave(name.trim(), unit.trim(), description.trim())
+                    }
+                },
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+            ) {
+                Text(if (isSubmitting) "Menyimpan..." else "Simpan", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !isSubmitting, onClick = onDismiss) {
+                Text("Batal")
+            }
+        }
+    )
 }
