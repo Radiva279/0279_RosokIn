@@ -111,6 +111,33 @@ class ScheduleViewModel(private val repository: ScheduleRepository) : ViewModel(
             }
         }
     }
+
+    fun deleteSchedule(id: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, feedbackMessage = null) }
+            when (val result = repository.deleteSchedule(id)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            feedbackMessage = result.message,
+                            isFeedbackError = false
+                        )
+                    }
+                    loadSchedules()
+                }
+                is ApiResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            feedbackMessage = result.message,
+                            isFeedbackError = true
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 class ScheduleViewModelFactory(
